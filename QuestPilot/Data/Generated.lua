@@ -1,0 +1,2 @@
+-- Local, reviewed content packs may be compiled here with tools/content.py.
+-- No fabricated Forever quest records or copied commercial guide steps are bundled.

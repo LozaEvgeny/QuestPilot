@@ -1,0 +1,71 @@
+## Interface: 16001
+## Title: QuestPilot
+## Notes: Adaptive quest, class and dungeon navigator for WoW Forever
+## Notes-ruRU: Адаптивный навигатор заданий, классовых цепочек и подземелий
+## Author: QuestPilot contributors
+## Version: 0.10.30-public
+## SavedVariables: QuestPilotDB
+## OptionalDeps: QuestieDB, ShortestPathForever, ForeverDungeonJournal
+Bootstrap.lua
+Util.lua
+Locale.lua
+LocaleEnglish.lua
+Waypoints.lua
+State.lua
+Availability.lua
+Navigation.lua
+Knowledge.lua
+Routes.lua
+Authored.lua
+Planner.lua
+Observations.lua
+GameAdapter.lua
+Data/Catalog.lua
+Data/Generated.lua
+Data/Zephras.lua
+Data/OpenRoutes.lua
+Data/Handbook.lua
+Data/QuestNotes.lua
+Data/DungeonGuides.lua
+Data/QuestHints.lua
+Data/ShamanAir.lua
+Data/DungeonAudit.lua
+Data/DungeonMechanics.lua
+Data/Onyxia.lua
+Data/Farming.lua
+Data/FarmingEnglish.lua
+Data/BestInSlot.lua
+Data/BiSRewards.lua
+Data/DungeonBiS.lua
+Data/Hyjal.lua
+Farming.lua
+Handbook.lua
+Dungeons.lua
+Journeys.lua
+BiSRewards.lua
+Hyjal.lua
+DungeonCircuit.lua
+DungeonBrowser.lua
+DungeonAtlas.lua
+DungeonBiS.lua
+JournalTheme.lua
+Automation.lua
+Map.lua
+Guide.lua
+Walkthroughs.lua
+Hints.lua
+HUD.lua
+PathBridge.lua
+Nameplates.lua
+UI.lua
+HintUI.lua
+TravelUI.lua
+HandbookUI.lua
+HyjalUI.lua
+MenuUI.lua
+DungeonAtlasUI.lua
+FarmingUI.lua
+BestInSlotUI.lua
+DungeonBiSUI.lua
+DungeonCircuitUI.lua
+Core.lua

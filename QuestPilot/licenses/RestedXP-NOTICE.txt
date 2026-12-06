@@ -1,0 +1,31 @@
+QuestPilot Open Routes - adapted material, CC BY-NC-SA 4.0, not MIT.
+
+Original authors: RestedXP and RXPGuides contributors.
+Original project: https://github.com/RestedXP/RXPGuides
+Pinned revision: 5fe97c99e3fc1a23363e1dea52088f96e06c6029
+License: https://creativecommons.org/licenses/by-nc-sa/4.0/
+Full original license and warranty disclaimer: RestedXP.txt in this directory.
+
+Adapted by QuestPilot contributors on 2026-09-24. Changes: literal guide data
+converted into declarative Lua tables, source formatting removed, unsupported
+steps gated off, runtime filtered by character and live quest progress. These
+changes and the adapted data are distributed under CC BY-NC-SA 4.0 as well.
+Attribution and license must be retained when sharing. Noncommercial use only.
+The separately written QuestPilot engine remains MIT-licensed; its license does
+not relicense this data. No endorsement by RestedXP or Blizzard is implied.
+
+Only these PUBLIC source files were used (NOT purchased/account-bound imports):
+Guides/Forever/RestedXP-Skyborne.lua
+Guides/forever/Alliance-1-10_NightElf.lua
+Guides/forever/Alliance-1-13_Human.lua
+Guides/forever/Alliance-1-14_DwarfGnome.lua
+Guides/forever/Alliance-11-20.lua
+Guides/forever/Horde-01-12_Durotar.lua
+Guides/forever/Horde-01-14_Undead.lua
+Guides/forever/Horde-1-12_Mulgore.lua
+Guides/forever/Horde-12-22_Barrens.lua
+
+Per-guide source links are retained in Data/OpenRoutes.lua. Full source
+inventory and checksums: data/open-routes-inventory.json in the development
+project. Rebuild tool: tools/open_routes.py. This is a partial experimental
+adaptation, not a complete RestedXP executor or a verified speedrun product.

@@ -1,0 +1,3 @@
+-- Public build: the purchased personal farming catalog is not distributed.
+local _,Q=...
+Q.FarmingData={version="public",author="",url="",cards={},publicUnavailable=true}
