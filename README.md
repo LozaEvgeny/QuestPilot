@@ -19,6 +19,8 @@ The tested client interface is **16001**. This is an early public build; in-game
 
 - Quest-log guidance and adaptive routes.
 - Class adventures, dungeon preparation, prerequisite chains, and turn-ins.
+- Horde mage quest chains with rewards and item/spell tooltips; expanded paladin quests.
+- [Opt-in party quest guidance](docs/PARTY_SYNC.md) via the Together button, with each player's own progress.
 - Hyjal chains, equipment goals, and dungeon loot sources.
 - NPC model previews and click-to-target controls, with client combat restrictions.
 - Custom map waypoints and optional pathfinding integration.
@@ -45,6 +47,7 @@ python -m pip install -r requirements-dev.txt
 python -X utf8 tools/build_english.py
 python -X utf8 tools/test.py
 python -X utf8 tools/test_public_locales.py
+python -X utf8 tools/test_party_sync.py
 python -X utf8 tools/package.py
 ```
 

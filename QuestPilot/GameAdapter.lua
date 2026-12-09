@@ -273,7 +273,7 @@ function G:Reputation(id)
     if U.Number(standing) then return standing end
 end
 
-function G:Snapshot()
+function G:Snapshot(requestedQuestID)
     self.revision=self.revision+1
     self:RefreshHistory()
     local version,build,_,interface=U.Call(_G.GetBuildInfo)
@@ -334,6 +334,7 @@ function G:Snapshot()
         entries[#entries+1]={info=info,index=index}
     end
     if type(api.IsOnQuest)=="function" then
+        hidden(requestedQuestID)
         hidden(U.Call(api.GetSelectedQuest))
         local selectedJourney=self.state.char.journey
         if selectedJourney and selectedJourney.kind=="quest" then hidden(selectedJourney.id) end

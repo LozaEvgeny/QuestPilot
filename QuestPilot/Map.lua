@@ -217,7 +217,10 @@ function M:Refresh()
                         -- These buttons are not native map pins, so canvas click handlers never see them.
                         Q.PathBridge:MapClick(frame.task); return
                     end
-                    if frame.task.id then Q.UI:Select(frame.task.id,frame.task.action) end
+                    if frame.task.id then
+                        if Q.MapSelection:Click(frame.task.id,mouse) then return end
+                        Q.UI:Select(frame.task.id,frame.task.action)
+                    end
                 end)
                 self.pins[i]=pin
             end

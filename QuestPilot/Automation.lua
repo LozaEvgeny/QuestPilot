@@ -4,7 +4,7 @@ Q.Automation=A
 
 -- Names enter a macro interpreter: reject controls, conditional syntax, slash
 -- commands and WoW markup, rather than trying to escape them as display text.
-local markerButtons={QuestPilotTargetSquare=true,QuestPilotHintTargetSkull=true,QuestPilotHandbookTargetSquare=true,QuestPilotHyjalTargetSquare=true,QuestPilotBiSTargetSquare=true,QuestPilotDungeonBiSTarget=true}
+local markerButtons={QuestPilotTargetSquare=true,QuestPilotHintTargetSkull=true,QuestPilotHandbookTargetSquare=true,QuestPilotHyjalTargetSquare=true,QuestPilotBiSTargetSquare=true,QuestPilotDungeonBiSTarget=true,QuestPilotClassTargetSquare=true}
 function A.TargetMacro(name,markerButton)
     markerButton=markerButton or "QuestPilotTargetSquare"
     if not markerButtons[markerButton] then return end

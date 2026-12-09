@@ -143,6 +143,11 @@ end
 -- Read-only visual choices. Unlike the targeting macro, a preview can show
 -- several verified alternatives without selecting one as the route's goal.
 function G.PreviewNPCs(task,knowledge,snapshot,p)
+    local mage=Q.Mage and Q.Mage:Targets(task,knowledge,snapshot)
+    if mage then
+        local out={};for _,row in ipairs(mage) do if row.kind=="Npc" then out[#out+1]=row end end
+        return out
+    end
     local hyjalActor=Q.Hyjal and Q.Hyjal.Actor(task,knowledge,snapshot)
     if hyjalActor then return {hyjalActor} end
     if task and task.dungeonBiS then
@@ -210,6 +215,8 @@ end
 -- Include world-object sources of outstanding items, plus a clearly labelled
 -- inventory icon for items without an object source. Keep NPC-only callers intact.
 function G.PreviewTargets(task,knowledge,snapshot,p)
+    local mage=Q.Mage and Q.Mage:Targets(task,knowledge,snapshot)
+    if mage then return mage end
     local out=G.PreviewNPCs(task,knowledge,snapshot,p)
     if not task or task.farmID or task.dungeonBiS or not U.ID(task.id) or task.fromBag or task.viaHearth or task.needsSupplies
         or task.objectivesCollected or task.forecast or task.dungeonEntry or task.dungeonChecklist then return out end
@@ -389,6 +396,13 @@ function G.ObjectiveInstruction(task,log,knowledge,p)
     if task.action~="objective" or not log or log.ready or not knowledge.TargetState then return end
     local fact=knowledge:Get(task.id)
     if not fact then return end
+    local actors,note=knowledge:ClassObjectives(task.id,log)
+    for _,actor in ipairs(actors or {}) do
+        if not actor.objective.finished then
+            local words=note.text or Q.PaladinActionText[note.action]
+            return Q.Handbook.Text(words.ru,words.en),"QuestieDB 1.1.11 Forever / reviewed class mechanics"
+        end
+    end
     local taming=knowledge:TamingObjective(task.id,log)
     if taming and not taming.finished then
         return Q.Handbook.Text("Примени предмет задания к нужному зверю и приручи его. Затем вернись к учителю.",

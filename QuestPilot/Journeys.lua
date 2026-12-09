@@ -235,6 +235,25 @@ function J.ClassCard(id)
     end
 end
 
+function J.ClassLevelText(card,short)
+    if not card or not card.recommendedMin then return "" end
+    local range=tostring(card.recommendedMin)
+    if card.recommendedMax~=card.recommendedMin then range=range.."–"..card.recommendedMax end
+    if short then return T("Рек. ","Rec. ")..range end
+    return T("Начало: ","Start: ")..card.minLevel..T(" ур.  ·  Завершение: ","  ·  Complete: ")..range
+        ..(card.raid and T("  ·  Рейд","  ·  Raid") or card.party and T("  ·  С группой","  ·  With a party") or T("  ·  Можно одному","  ·  Solo"))
+end
+
+-- Editorial order only chooses which real quest to evaluate. It never grants
+-- eligibility, invents completion or replaces the provider's prerequisites.
+function J.ClassProgressQuest(card,s)
+    if not card or not card.progression then return end
+    for _,id in ipairs(card.ids) do if s.quests[id] then return id end end
+    local last=0
+    for i,id in ipairs(card.progression) do if s.completed[id] then last=i end end
+    return card.progression[math.min(last+1,#card.progression)]
+end
+
 -- Read-only preview, including past/future stages that a route may omit once
 -- the next quest is accepted. Alternative introductions count as ONE stage.
 function J.ClassOverview(id,s)
@@ -482,7 +501,9 @@ function J.ClassRoute(id,k,s,pref)
     local memberIDs=branch and branch.quests or card and card.ids
     -- Reviewed milestones promise the next usable step. Generic provider-only
     -- chains retain whole-chain gates (including race-specific final rewards).
-    local route=J.Quest(id,k,s,pref,card~=nil)
+    local progressID=J.ClassProgressQuest(card,s)
+    local route=J.Quest(progressID or id,k,s,pref,card~=nil)
+    if progressID then route.id=id end
     if not k:Get(id) and memberIDs then
         -- A missing optional database cannot erase the client's accepted work.
         -- Use reviewed branch membership only to display a LIVE journal step;
@@ -584,6 +605,10 @@ function J.ClassCatalog(k,s,pref,yieldFn)
     -- Milestones remain visible before their level and after completion. A missing
     -- route is not a reason to hide what the class earns, nor permission to guess it.
     for _,card in ipairs(Q.ClassMilestones) do
+        -- A race-filtered authored card must not reappear through the generic
+        -- fallback merely because its shared starting-zone prerequisite is open.
+        -- Live accepted work still overrides metadata in ClassCardMatches.
+        if card.classID==s.classID then for _,id in ipairs(card.ids) do seen[id]=true end end
         if J.ClassCardMatches(card,s) then
             local chosen,active,completed=nil,{},nil
             for _,goal in ipairs(card.goals) do
@@ -1036,15 +1061,19 @@ function J.JournalQuest(id,k,s,pref)
     return route
 end
 
-function J.FollowJournalQuest(id)
+function J.FollowJournalQuest(id,keepMap,passive)
     if not U.ID(id) or not Q.state or not Q.game or U.Call(_G.InCombatLockdown) then return false end
-    local snapshot=Q.game:Snapshot()
+    local snapshot=Q.game:Snapshot(id)
     if not snapshot.quests[id] then return false end
+    if keepMap and (snapshot.inInstance or snapshot.quests[id].failed) then return false end
+    if passive and (not Q.PartySync:Scope() or p().excluded[id] or p().deferred[id]) then return false end
     Q.game:Enrich(snapshot,Q.knowledge,{id})
     -- This explicit selection resumes only the chosen quest, never other pauses.
-    if p().excluded[id] then Q.state:Change("exclude",id) end
-    if p().deferred[id] then Q.state:Change("restore",id) end
-    if p().compact then Q.state:Change("option","compact",false) end
+    if not passive then
+        if p().excluded[id] then Q.state:Change("exclude",id) end
+        if p().deferred[id] then Q.state:Change("restore",id) end
+        if p().compact then Q.state:Change("option","compact",false) end
+    end
     Q.snapshot=snapshot
     if not J.Start({kind="quest",id=id}) then return false end
     local task=Q:CurrentTask()
@@ -1052,7 +1081,7 @@ function J.FollowJournalQuest(id)
     Q.PathBridge:SetEnabled(true)
     if U.Location(task and task.location) then
         Q.PathBridge:Navigate(task,true)
-        Q.Map:Open(task)
+        if not keepMap then Q.Map:Open(task) end
     end
     Q.UI:Refresh()
     return true
@@ -1118,6 +1147,7 @@ function J.Start(intent)
     Q.state.char.waypoint=nil;Q.state.char.waypointReturn=nil; Q.state.char.activeGuide=nil;Q.state.char.farmReturn=nil; Q.journeyPlan=route
     Q.Map.selected=nil
     Q.UI:SetTrackerVisible(true); Q.UI:Refresh(); Q:RequestPlan("journey")
+    Q.PartySync:Selected(intent)
     return true
 end
 
@@ -1126,6 +1156,7 @@ function J.Stop()
     Q.Activity:Activate("leveling")
     Q.state.char.journey=nil; Q.journeyPlan=nil
     Q.Waypoints.Clear(false); Q:RequestPlan("journey-stop")
+    Q.PartySync:Selected(nil)
 end
 
 function J.Target()

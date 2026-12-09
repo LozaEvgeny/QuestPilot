@@ -38,6 +38,10 @@ function N.Caption(target)
     end
     if name=="" then name=plain(target.targetName) end
     local action=target.action=="tame" and Q.Handbook.Text("Приручить","Tame")
+        or target.action=="resurrect" and Q.Handbook.Text("Воскресить","Resurrect")
+        or target.action=="heal" and Q.Handbook.Text("Исцелить","Heal")
+        or target.action=="protect" and Q.Handbook.Text("Защищать","Protect")
+        or target.action=="watch" and Q.Handbook.Text("Дождаться","Wait")
         or Q.L[target.action=="interact" and "markInteract" or target.action=="loot" and "markObtain" or "markDefeat"]
     -- A monster's name is already on its plate. Items need their own name.
     local label=action
@@ -98,6 +102,15 @@ function N.Targets(knowledge,snapshot,p,head)
         local log=snapshot.quests[id]
         if not log.ready and not log.failed and not p.excluded[id] and not p.deferred[id] then
             local f=knowledge:Get(id)
+            local mage=Q.Mage and Q.Mage:Current(id,snapshot,knowledge)
+            if mage then
+                for _,target in ipairs(mage.targets) do
+                    if target.kind=="Npc" then add(target.id,id,target.action,true,nil,knowledge:Read("Item",target.itemID,"name")) end
+                end
+            else
+            for _,target in ipairs(knowledge:ClassObjectives(id,log) or {}) do
+                if not target.objective.finished then add(target.npcID,id,target.action,true,target.objective) end
+            end
             if Q.Guide.SingleObjective(f,log) then
                 local objective
                 for _,o in ipairs(log.objectives) do if o.type==f.objectiveType then objective=o end end
@@ -110,7 +123,11 @@ function N.Targets(knowledge,snapshot,p,head)
                     local done,uncertain=knowledge:TargetState(log,group,row,rows,id)
                     if done==false and not uncertain and U.ID(row[1]) then
                         local objective=N.BoundObjective(knowledge,log,group,row,rows,id)
-                        if group==1 then add(row[1],id,knowledge:TamingObjective(id,log) and "tame" or "objective",false,objective)
+                        if group==1 then
+                            -- Reviewed non-combat actors above must never fall back to kill labels.
+                            if not (Q.PaladinActions and Q.PaladinActions[id] or Q.MageActions and Q.MageActions[id]) then
+                                add(row[1],id,knowledge:TamingObjective(id,log) and "tame" or "objective",false,objective)
+                            end
                         else
                             local name=knowledge:Read("Item",row[1],"name")
                             for i,npc in ipairs(knowledge:Read("Item",row[1],"npcDrops") or {}) do
@@ -120,6 +137,7 @@ function N.Targets(knowledge,snapshot,p,head)
                         end
                     end
                 end
+            end
             end
         end
     end

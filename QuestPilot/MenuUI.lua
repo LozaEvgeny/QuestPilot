@@ -37,6 +37,7 @@ function M:Build(parent)
             if Q.Activity:Select(modeKey) then picker:Hide();self:Open(({leveling="route",dungeons="dungeons",class="class",farming="farming"})[modeKey]) end
         end)
     end
+    button(h,T("Вместе","Together"),537,-9,132,function() Q.PartySyncUI:Open() end)
     button(h,Q.L.options,677,-9,137,function() Q.UI.settings:Show() end)
     button(h,"×",823,-9,30,function() parent:Hide() end)
     self.tabs={}
@@ -106,11 +107,12 @@ end
 function M:ClassEntry(route,intent)
     local current=route.current
     local live=current and Q.snapshot.quests[current.id]
-    local title=live and U.Text(live.title) or route.title
+    local title=route.card and route.card.progression and route.title or live and U.Text(live.title) or route.title
     local status=live and (route.userPaused and T("В журнале - отложено","Accepted - deferred") or live.ready and T("Можно сдать","Ready to turn in") or T("В журнале — выполнить","Accepted — complete"))
         or route.done and T("Пройдено","Completed") or route.task and T("Можно начать","Ready to start")
         or T("Цепочка класса","Class chain")
-    return {key=route.id,title=title .. "\n" .. status,route=route,task=route.task,intent=intent or {kind="class",id=route.id}}
+    local levels=Q.Journeys.ClassLevelText(route.card,true)
+    return {key=route.id,title=title .. "\n" .. (levels~="" and levels.." · " or "") .. status,route=route,task=route.task,intent=intent or {kind="class",id=route.id}}
 end
 
 function M:DatabaseMessage(inJournal)
@@ -1110,7 +1112,7 @@ end
 -- Class journal: item cards and explicit shopping actions. Kept in this loaded
 -- UI module so an existing character can update with /reload.
 do
-local C={entries={},rewardButtons={},stageButtons={},materialButtons={},requested={}}
+local C={entries={},rewardButtons={},stageButtons={},materialButtons={},requested={},targetFrameName="QuestPilotClassTargetSquare"}
 Q.ClassJournal=C
 local S={};Q.QuestShopping=S
 local palette={bg={.045,.065,.085},panel={.075,.105,.135},tile={.10,.14,.18},
@@ -1260,6 +1262,13 @@ end
 
 function C:ItemInfo(button,item)
     button.item=item
+    if item.kind=="spell" then
+        local info=U.Call(_G.C_Spell and C_Spell.GetSpellInfo,item.id)
+        local name,_,icon=U.Call(_G.GetSpellInfo,item.id)
+        button.name:SetText(U.Text(info and info.name or name or T(item.ru,item.en)))
+        button.icon:SetTexture(info and info.iconID or icon or "Interface\\Icons\\INV_Misc_Book_09")
+        return
+    end
     local name=S.Name(item)
     local icon=U.Call(_G.C_Item and C_Item.GetItemIconByID or _G.GetItemIcon,item.id)
     button.icon:SetTexture(icon or ("Interface\\Icons\\"..(item.icon or "INV_Misc_QuestionMark")))
@@ -1273,6 +1282,11 @@ end
 function C:Tooltip(button)
     local item=button.item;if not item or not _G.GameTooltip then return end
     GameTooltip:SetOwner(button,"ANCHOR_RIGHT")
+    if item.kind=="spell" then
+        GameTooltip:SetHyperlink("spell:"..item.id)
+        GameTooltip:AddLine(T(item.benefit.ru,item.benefit.en),.8,.9,1,true)
+        GameTooltip:Show();return
+    end
     local name,link=S.Name(item)
     if type(link)=="string" then GameTooltip:SetHyperlink(link)
     else
@@ -1287,6 +1301,9 @@ end
 
 function C:ItemClick(button)
     local item=button.item;if not item then return end
+    if item.kind=="spell" then
+        U.Call(_G.SetItemRef,"spell:"..item.id,"spell:"..item.id,"LeftButton");return
+    end
     local _,link=S.Name(item)
     if U.Call(_G.IsShiftKeyDown) and item.buyable then self:Search(item.id);return end
     if link and U.Call(_G.HandleModifiedItemClick,link) then return end
@@ -1316,7 +1333,8 @@ function C:Build()
     self.listBody=CreateFrame("Frame",nil,self.listScroll);self.listBody:SetSize(194,500);self.listScroll:SetScrollChild(self.listBody)
     self.empty=txt(f,254,-24,582,180,15,palette.muted)
     self.content=flat(f,238,0,616,594,palette.bg)
-    self.title=txt(self.content,0,-4,616,27,20)
+    self.title=txt(self.content,0,-4,518,34,18)
+    self.preview=Q.CreaturePreview:NewHandbook(self,f,"QuestPilotClassCreaturePreview")
     self.rewardLabel=txt(self.content,0,-40,400,20,12,palette.gold)
     self.rewardNote=txt(self.content,402,-40,214,20,11,palette.muted);self.rewardNote:SetJustifyH("RIGHT")
     for i=1,3 do
@@ -1327,6 +1345,7 @@ function C:Build()
     end
     self.fallback=txt(self.content,12,-74,590,76,14)
     self.progress=txt(self.content,0,-177,616,22,12,palette.muted)
+    self.levelNote=txt(self.content,0,-209,616,42,12,palette.muted)
     for i=1,3 do
         local b=action(self.content,"",(i-1)*208,-204,200,function()
             self.selectedStage=i;self:Refresh(M,M:Entries())
@@ -1355,6 +1374,13 @@ function C:Build()
     self.genericScroll:SetPoint("TOPLEFT",14,-78);self.genericScroll:SetSize(564,181)
     self.genericBody=CreateFrame("Frame",nil,self.genericScroll);self.genericBody:SetSize(560,181);self.genericScroll:SetScrollChild(self.genericBody)
     self.genericText=txt(self.genericBody,0,0,554,0,12,palette.muted)
+    self.genericBody:SetHyperlinksEnabled(true)
+    self.genericBody:SetScript("OnHyperlinkClick",function(_,link)
+        local id=type(link)=="string" and tonumber(link:match("^qpclass:(%d+)$") or link:match("^qppaladin:(%d+)$"))
+        local card=M.entry and M.entry.route.card
+        if not id or not card or not card.progression then return end
+        for _,qid in ipairs(card.ids) do if qid==id then Q.HintUI:Open(id);return end end
+    end)
     self.follow=action(self.content,T("Вести по цепочке","Follow chain"),0,-554,242,function()
         if M.entry and M.entry.route.userPaused then
             local route=M.entry.route
@@ -1384,7 +1410,37 @@ function C:Build()
         if (event=="GET_ITEM_INFO_RECEIVED" or event=="ITEM_DATA_LOAD_RESULT") and not self.requested[id] then return end
         if self.frame:IsVisible() then self:Refresh(M,M:Entries()) end
     end)
+    f:SetScript("OnHide",function() self.preview:Close();self:SyncTargetButton() end)
+    f:SetScript("OnUpdate",function(_,elapsed)
+        self.actorElapsed=(self.actorElapsed or 0)+elapsed
+        if self.actorElapsed<.2 then return end
+        self.actorElapsed=0;self.preview:Refresh();self:SyncTargetButton()
+    end)
 end
+
+function C:Task()
+    if not self.frame or not self.frame:IsVisible() or Q.UI.tab~="class" or Q.UI.advanced or not M.entry
+        or Q.UI.settings and Q.UI.settings:IsShown() or Q.UI.exportFrame and Q.UI.exportFrame:IsShown() then return end
+    local model=Q.Journeys.ClassOverview(M.entry.route.id,Q.snapshot)
+    local row=model and model.rows[self.selectedStage or model.current or model.count]
+    if row then
+        local hint=Q.Hints.Card(row.id,Q.knowledge,Q.snapshot,Q.state.char.preferences)
+        if hint and hint.action~="completed" and not hint.failed then return hint.task end
+        return
+    end
+    -- Re-read the current stage for every preview/click; never retain an old NPC.
+    return Q.Journeys.ClassRoute(M.entry.route.id,Q.knowledge,Q.snapshot,Q.state.char.preferences).task
+end
+
+function C:TargetNPC()
+    if U.Call(_G.UnitIsDeadOrGhost,"player") then return end
+    local task=self:Task()
+    local npc=Q.Guide.ActionNPC(task,Q.knowledge,Q.snapshot,Q.state.char.preferences)
+    if npc then npc.questID=task.id;npc.action=task.action end
+    return npc
+end
+
+function C:SyncTargetButton() return Q.HandbookUI.SyncTargetButton(self) end
 
 function C:Header(menu)
     local active=Q.UI.tab=="class" and not Q.UI.advanced
@@ -1421,10 +1477,12 @@ function C:Refresh(menu,entries)
             b:SetScript("OnClick",function() menu.selected=b.entry.key;self.selectedStage=nil;menu:Refresh() end)
             self.entries[i]=b
         end
+        local height=entry.route.card and entry.route.card.recommendedMin and 77 or 57
+        b:SetHeight(height);b.text:SetHeight(height-15)
         b.entry=entry;b:ClearAllPoints();b:SetPoint("TOPLEFT",0,-y);b:SetText(entry.title)
         b.selected=selected and entry.key==selected.key
         b.bg:SetColorTexture(b.selected and .12 or .075,b.selected and .26 or .105,b.selected and .33 or .135,1)
-        b:Show();y=y+63
+        b:Show();y=y+height+6
     end
     for i=#entries+1,#self.entries do self.entries[i]:Hide() end
     self.listBody:SetHeight(math.max(500,y))
@@ -1444,7 +1502,8 @@ function C:Refresh(menu,entries)
     self.model=model
     self.title:SetText(card and T(card.ru,card.en):gsub(" → "," / ") or U.Text(selected.route.title))
     self.rewardLabel:SetText(model and T("НАГРАДЫ ПОСЛЕ «ВУДУ»","REWARDS AFTER DA VOODOO") or T("НАГРАДА ЦЕПОЧКИ","CHAIN REWARD"))
-    self.rewardNote:SetText(model and T("Все 3 предмета · наведи мышь","All 3 items · hover for stats") or "")
+    self.rewardNote:SetText(model and T("Все 3 предмета · наведи мышь","All 3 items · hover for stats")
+        or card and T(card.rewardNoteRU,card.rewardNoteEN) or "")
     local rewards=card and card.rewardItems or {}
     self.fallback:SetShown(#rewards==0)
     self.fallback:SetText(card and T(card.rewardRU,card.rewardEN) or T("Награда этой цепочки пока не уточнена.","This chain's reward is not yet documented."))
@@ -1454,6 +1513,11 @@ function C:Refresh(menu,entries)
     end
     self.progress:SetText(model and (T("МАРШРУТ  ·  ","ROUTE  ·  ")..model.count..T(" этапа   /   Сдано "," stages   /   Turned in ")..model.completed.."/"..model.count)
         or T("СЛЕДУЮЩИЙ ШАГ","NEXT STEP"))
+    self.levelNote:SetShown(card~=nil and card.recommendedMin~=nil)
+    if card and card.recommendedMin then
+        self.progress:SetText(Q.Journeys.ClassLevelText(card))
+        self.levelNote:SetText(T(card.whyRU,card.whyEN))
+    end
     self.selectedStage=model and math.min(model.count,self.selectedStage or model.current or model.count) or nil
     for i,b in ipairs(self.stageButtons) do
         local row=model and model.rows[i];b:SetShown(row~=nil)
@@ -1475,6 +1539,24 @@ function C:Refresh(menu,entries)
             for _,objective in ipairs(generic.objectives or {}) do lines[#lines+1]=objective end
             lines[#lines+1]=generic.destination
         else lines[1]=selected.route.done and T("Цепочка пройдена.","Chain completed.") or Q.Journeys.PauseText(selected.route,Q.knowledge,Q.snapshot) end
+        if card and card.progression then
+            lines[#lines+1]=T(card.stepsRU,card.stepsEN)
+            lines[#lines+1]=T("ЭТАПЫ · нажми для подробностей","STAGES · click for details")
+            local main={}
+            local function chapter(id,prefix)
+                local name=Q.MageQuestNames and Q.MageQuestNames[id] or Q.PaladinQuestNames[id]
+                local title=name and T(name.ru,name.en) or Q.Journeys.Name(id,Q.knowledge,Q.snapshot)
+                local log=Q.snapshot.quests[id]
+                local state=log and (log.ready and T(" · сдать"," · turn in") or T(" · в журнале"," · accepted"))
+                    or Q.snapshot.completed[id] and T(" · сдано"," · done") or ""
+                local tag=card.classID==8 and "qpclass:" or "qppaladin:"
+                return prefix.."|cFF66DDFF|H"..tag..id.."|h["..U.Text(title).."]|h|r"..state
+            end
+            for i,id in ipairs(card.progression) do main[id]=true;lines[#lines+1]=chapter(id,i..". ") end
+            local extras={}
+            for _,id in ipairs(card.ids) do if not main[id] then extras[#extras+1]=chapter(id,"• ") end end
+            if #extras>0 then lines[#lines+1]=T("ВСТУПЛЕНИЯ И ДОПОЛНИТЕЛЬНЫЕ ПОРУЧЕНИЯ","INTRODUCTIONS AND SUPPORTING QUESTS");lines[#lines+1]=table.concat(extras,"\n") end
+        end
         self.genericText:SetText(table.concat(lines,"\n\n"));self.genericText:SetHeight(0)
         local height=self.genericText:GetStringHeight();self.genericText:SetHeight(height);self.genericBody:SetHeight(math.max(181,height+8))
     end
@@ -1511,5 +1593,6 @@ function C:Refresh(menu,entries)
     self.follow:SetText(selected.route.userPaused and T("Возобновить цепочку","Resume chain") or selected.task and selected.task.action=="turnin" and T("Вести на сдачу","Go to turn-in") or T("Вести по цепочке","Follow chain"))
     local hint=row and Q.Hints.Card(row.id,Q.knowledge,Q.snapshot,Q.state.char.preferences)
     self.map:SetShown(hint~=nil and U.Location(hint.location)==true or not row and selected.task~=nil and U.Location(selected.task.location)==true)
+    self.preview:Refresh();self:SyncTargetButton()
 end
 end

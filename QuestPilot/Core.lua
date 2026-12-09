@@ -144,13 +144,14 @@ function Q:Tick(elapsed)
     self.mapElapsed=(self.mapElapsed or 0)+elapsed
     if self.elapsed>=0.15 then
         self.elapsed=0
+        self.PartySync:Tick();self.PartySyncUI:Notice()
         self.PathBridge:Sync(); self.PathBridge:RefreshButton()
         if self.UI.arrow then self.Map:Arrow(self.UI.arrow,self.UI.distance) end
         self.Map:UpdateRoute()
         self.Nameplates:Update()
     end
     if self.mapElapsed>=2 then
-        self.mapElapsed=0; self.Map:Refresh(); self.UI:AttachQuestLog()
+        self.mapElapsed=0; self.Map:Refresh(); self.UI:AttachQuestLog(); self.MapSelection:Attach()
         self.DungeonBiSUI:UpdateNotice()
         self.UI:RefreshPreparation()
         local hearth=self.game:Hearth()
@@ -185,7 +186,7 @@ function Q:Initialize()
     self.observations=self.Observations.New(state)
     self.snapshot=self.game:Snapshot()
     self.HUD.muteProgressOnce=true
-    self.UI:Build(); self.UI:Refresh(); self.UI:AttachQuestLog()
+    self.UI:Build(); self.UI:Refresh(); self.UI:AttachQuestLog(); self.MapSelection:Attach();self.PartySync:Initialize()
     self.jobGeneration=nil
     self.job=coroutine.create(function()
         self.knowledge:Index(function() coroutine.yield() end)
@@ -214,11 +215,13 @@ function Q:Event(event,...)
     local first,second=...
     if event=="ADDON_LOADED" then
         if first==self.name and U.Call(_G.IsLoggedIn) then self:Initialize() end
-        if self.state then self.UI:AttachQuestLog() end
+        if self.state then self.UI:AttachQuestLog();self.MapSelection:Attach() end
         return
     elseif event=="PLAYER_LOGIN" then self:Initialize(); return
     elseif event=="PLAYER_REGEN_ENABLED" and self.initializePending then self:Initialize(); return end
     if not self.state then return end
+    if event=="CHAT_MSG_ADDON" then self.PartySync:Receive(...);return end
+    if event=="GROUP_ROSTER_UPDATE" then self.PartySync.lastRoster=-100;self.PartySync:Tick();self.PartySyncUI:Refresh();return end
     if event=="UPDATE_INVENTORY_DURABILITY" or event=="CHARACTER_POINTS_CHANGED" or event=="PLAYER_UPDATE_RESTING"
         or event=="MERCHANT_SHOW" or event=="MERCHANT_CLOSED" or event=="PLAYER_TALENT_UPDATE" then
         self.UI:RefreshPreparation(); return
@@ -265,7 +268,7 @@ function Q:Event(event,...)
     self:RequestPlan(event)
 end
 
-local events={"ADDON_LOADED","PLAYER_LOGIN","PLAYER_LOGOUT","PLAYER_ENTERING_WORLD","QUEST_LOG_UPDATE",
+local events={"ADDON_LOADED","PLAYER_LOGIN","PLAYER_LOGOUT","PLAYER_ENTERING_WORLD","QUEST_LOG_UPDATE","CHAT_MSG_ADDON","GROUP_ROSTER_UPDATE",
     "PLAYER_EQUIPMENT_CHANGED","BANKFRAME_OPENED","BANKFRAME_CLOSED","PLAYERBANKSLOTS_CHANGED",
     "PLAYER_DEAD","PLAYER_ALIVE","PLAYER_UNGHOST",
     "QUEST_ACCEPTED","QUEST_TURNED_IN","QUEST_REMOVED","QUEST_WATCH_UPDATE","QUEST_POI_UPDATE",
@@ -296,8 +299,12 @@ if _G.CreateFrame then
             local ok,err=Q.Waypoints.Command(arguments)
             if not ok and _G.DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("QuestPilot: " .. err) end
             return
+        elseif verb=="party" or verb=="sync" then Q.PartySyncUI:Open();return
         elseif verb=="way" then Q.TravelUI:OpenWaypoint(); return
-        elseif verb=="stop" then if Q.Farming.Active() then Q.Farming.Stop() else Q.Waypoints.Clear() end; return
+        elseif verb=="stop" then
+            Q.PartySync:Selected(nil)
+            if Q.Farming.Active() then Q.Farming.Stop() else Q.Waypoints.Clear() end
+            return
         elseif verb=="dungeons" then Q.MenuUI:Open("dungeons"); return
         elseif verb=="farm" or verb=="farming" then Q.FarmingUI:Open(); return
         elseif verb=="bis" then Q.BiSUI:Open(); return

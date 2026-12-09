@@ -82,7 +82,9 @@ local function bouquetCurrent(s)
         string.format("Collect Vibrant Flowers: %d/5. Shen'dralas, Forlorn Gardens, around 67.2, 60.8: click the flowers on the ground. Then right-click 5 flowers in your bags to combine the bouquet.",flowers),"flowers",1)
 end
 
-function W:Current(id,s)
+function W:Current(id,s,k)
+    local mage=Q.Mage and Q.Mage:Current(id,s,k or Q.knowledge)
+    if mage then return mage end
     if id==93606 then return bouquetCurrent(s) end
     if id~=96018 then return end
     local log=(s.quests or {})[id]
@@ -131,7 +133,7 @@ end
 
 function W:AdjustTask(task,k,s)
     if not task or task.action~="objective" then return end
-    local current=self:Current(task.id,s)
+    local current=self:Current(task.id,s,k)
     if not current then return end
     task.instruction=current.instruction;task.location=U.Copy(current.location)
     task.indoor=nil;task.fieldObjective=true;task.destination=nil
@@ -141,7 +143,7 @@ end
 
 function W:Instruction(id,action,s,k)
     if action~="objective" or (s.quests[id] or {}).failed then return end
-    local current=self:Current(id,s)
+    local current=self:Current(id,s,k)
     if current then return current.instruction end
     local row=Q.DungeonMechanics and Q.DungeonMechanics[id]
     if row and row.summary then return words(row.summary) end

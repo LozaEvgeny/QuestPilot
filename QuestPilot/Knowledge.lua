@@ -204,10 +204,60 @@ function K:TamingObjective(questID,log)
     return objective,note
 end
 
+-- Reviewed non-combat class objectives. Return nothing on changed metadata,
+-- mixed goals, unknown progress or ambiguous localized dialogue counters.
+function K:ClassObjectives(id,log)
+    local note=Q.PaladinActions and Q.PaladinActions[id] or Q.MageActions and Q.MageActions[id]
+    if not note or not log or log.ready or log.failed then return end
+    local f=self:Get(id)
+    if not K.IsClassQuest(f,note.classID or 2) then return end
+    local targets=f.targets or {};local rows=targets[1] or {}
+    for group=2,6 do if targets[group] and next(targets[group]) then return end end
+    if note.finisher then
+        if #rows~=0 or #(f.finishers and f.finishers[1] or {})~=1 or f.finishers[1][1]~=note.finisher
+            or #(f.finishers[2] or {})>0 then return end
+    else
+        if #rows~=#note.npcs then return end
+        for i,npc in ipairs(note.npcs) do if rows[i][1]~=npc then return end end
+    end
+    if note.item then
+        local found=false
+        for _,id in ipairs(f.requiredItems or {}) do if id==note.item then found=true end end
+        if not found then return end
+    end
+    local objectives=log.objectives or {}
+    if #objectives~=#note.npcs then return end
+    local out,matched={},{}
+    for _,npc in ipairs(note.npcs) do
+        local match
+        for i,o in ipairs(objectives) do
+            if type(o.finished)~="boolean" or o.numRequired~=nil and o.numRequired~=(note.count or 1) then return end
+            if #objectives==1 or self:TargetMatches(id,1,npc,o.text) then
+                if match or matched[i] then return end
+                match=i
+            end
+        end
+        if not match then return end
+        matched[match]=true;out[#out+1]={npcID=npc,objective=objectives[match],action=note.action}
+    end
+    return out,note
+end
+
+-- Preserve the existing paladin API for integrations.
+function K:PaladinObjectives(id,log)
+    if Q.PaladinActions and Q.PaladinActions[id] then return self:ClassObjectives(id,log) end
+end
+
 function K:TargetState(log,group,row,rows,questID)
     local kind=({"monster","object","item"})[group]
     if not log or not kind then return nil,false end
     if group==1 then
+        if Q.PaladinActions and Q.PaladinActions[questID] or Q.MageActions and Q.MageActions[questID] then
+            for _,target in ipairs(self:ClassObjectives(questID,log) or {}) do
+                if target.npcID==row[1] then return target.objective.finished,false end
+            end
+            return nil,true
+        end
         local objective,note=self:TamingObjective(questID,log)
         if objective and row[1]==note.npcID then return objective.finished,false end
     end
@@ -279,6 +329,15 @@ function K:Locations(id,action,snapshot,preferences)
     if #authored>0 and not selected and f.confidence~="verified" then return authored end
     if action=="accept" then return f.pickupLocations and published(f.pickupLocations) or self:Givers(f.starters) end
     if action=="turnin" then return f.turninLocations and published(f.turninLocations) or self:Givers(f.finishers) end
+    if action=="objective" and log and not selected and (Q.PaladinActions and Q.PaladinActions[id] or Q.MageActions and Q.MageActions[id]) then
+        local points={}
+        for _,target in ipairs(self:ClassObjectives(id,log) or {}) do
+            if not target.objective.finished then
+                for _,point in ipairs(self:Spawns("Npc",target.npcID)) do points[#points+1]=point end
+            end
+        end
+        return points
+    end
     local note=self:InstructionNote(id)
     if action=="objective" and log and note and not selected then
         if note.delivery then return self:Givers(f.finishers) end
