@@ -82,9 +82,50 @@ local function bouquetCurrent(s)
         string.format("Collect Vibrant Flowers: %d/5. Shen'dralas, Forlorn Gardens, around 67.2, 60.8: click the flowers on the ground. Then right-click 5 flowers in your bags to combine the bouquet.",flowers),"flowers",1)
 end
 
+-- Item vendors are not loot/kill targets in the provider. Bind the reviewed
+-- relationship to one live, unfinished item objective, never to its row index.
+function W:VendorCurrent(id,s,k)
+    local step=Q.DungeonSteps[id]
+    local vendor=step and step.objectiveVendor
+    local log=(s.quests or {})[id]
+    if not vendor or not log or log.ready or log.failed then return end
+    local match,matches=nil,0
+    for _,o in ipairs(log.objectives or {}) do
+        if o.type=="item" and U.Safe(o.text) and type(o.text)=="string" then
+            local found=k and k:TargetMatches(id,3,vendor.itemID,o.text)
+            for _,alias in ipairs(vendor.aliases or {}) do
+                if o.text:find(alias,1,true) then found=true end
+            end
+            if found then match=o;matches=matches+1 end
+        end
+    end
+    if matches~=1 or match.finished~=false then return end
+    if U.Number(match.numFulfilled) and U.Number(match.numRequired)
+        and match.numRequired>0 and match.numFulfilled>=match.numRequired then return end
+    return {instruction=words(vendor.instruction),location=U.Copy(vendor.location),
+        stage="vendor:"..vendor.itemID,objective=match,vendorItem=vendor.itemID}
+end
+
+function W:VendorActor(task,k,s)
+    if not task or task.action~="objective" or task.forecast or task.fromBag or task.viaHearth
+        or task.needsSupplies or task.objectivesCollected or task.dungeonEntry or task.dungeonChecklist then return end
+    local current=self:VendorCurrent(task.id,s,k)
+    local point=current and current.location
+    if not point or point.entity~="Npc" or not U.ID(point.entityID) then return end
+    local npcName=k:Read("Npc",point.entityID,"name")
+    if npcName==nil or npcName=="" then
+        local locale=s.locale or U.Call(_G.GetLocale)
+        npcName=point.npcNames and point.npcNames[locale]
+    end
+    if not Q.Automation.TargetMacro(npcName) then return end
+    return {id=point.entityID,name=npcName,role=T("Купи ядовитую черепоганку","Buy Toxic Skullcap")}
+end
+
 function W:Current(id,s,k)
     local mage=Q.Mage and Q.Mage:Current(id,s,k or Q.knowledge)
     if mage then return mage end
+    local vendor=self:VendorCurrent(id,s,k or Q.knowledge)
+    if vendor then return vendor end
     if id==93606 then return bouquetCurrent(s) end
     if id~=96018 then return end
     local log=(s.quests or {})[id]

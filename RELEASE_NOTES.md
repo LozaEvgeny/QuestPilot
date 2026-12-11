@@ -1,19 +1,19 @@
-QuestPilot 0.10.33-public — mage quests, class rewards and party quest guidance.
+QuestPilot 0.10.34-public — built-in Toxic Skullcap vendor guidance.
 
-- Horde mage class quests: 71 quests from QuestieDB 1.1.11 grouped into 48 cards, with rewards, item/spell tooltips, prerequisites and step-by-step explanations in Russian and English.
-- Correct guidance through unfinished objectives, including the two Items of Power branches and the /beckon interaction. NPC previews and targeting follow the current objective.
-- Includes the intervening updates: 173 paladin quests in 48 cards, quest selection from the map, and opt-in party quest guidance. Each player follows their own quest-log progress; both players need the same addon version.
+- Unending Torment now routes to Tawny Grisette while Toxic Skullcap is still missing, instead of the generic quest pin in Undercity.
+- The tracker and quest hint show the vendor's 3D preview and the existing Target NPC button. Buying the item removes the vendor from the current objective; real quest-log readiness still controls turn-in guidance.
+- The location is labelled as a patrol landmark on the upper Trade Quarter ring near the flight master, because the vendor moves.
 
 ## Русский
 
-- Все 71 классовое задание мага Орды из текущей QuestieDB 1.1.11, сгруппированные в 48 карточек. Добавлены награды с подсказками при наведении, условия и пояснения к этапам.
-- Учтены отдельные ветви «Предметов Силы», использование предметов и взаимодействие /beckon. Модель и выбор NPC соответствуют текущей цели.
-- Включены предыдущие обновления: 173 паладинских задания, выбор принятого квеста на карте и добровольное совместное ведение по квестам через кнопку «Вместе». Прогресс у каждого игрока свой; версия аддона должна совпадать.
+- На этапе сбора реагентов «Неизбывных мучений» маршрут ведёт к Шатенн Гризетт, пока не куплена ядовитая черепоганка. Ручной ввод координат не нужен.
+- В трекере и подсказке доступны модель продавщицы и кнопка «Выбрать цель». После зачёта покупки эта цель убирается; сдача задания определяется журналом игры.
+- Указано, что продавщица ходит по верхнему кольцу Торгового квартала у распорядителя полётов, а метка показывает ориентир её маршрута.
 
-Download **QuestPilot.zip**, close WoW, replace the `QuestPilot` folder in `_forever_/Interface/AddOns/`, and fully restart. Keep WTF/SavedVariables. Install the Forever edition of QuestieDB separately for full quest/NPC data. These are database coverage counts, not a promise that every quest is available to every race, level or server phase.
+Download **QuestPilot.zip** and replace only `QuestPilot` in `_forever_/Interface/AddOns/`. Keep WTF/SavedVariables. This update changes existing modules only: `/reload` loads it after installation. Install the Forever edition of QuestieDB separately for full quest/NPC data.
 
 The purchased Goldguide catalog and its maps are not included. The Farming page still offers custom map waypoints.
 
-Скачай **QuestPilot.zip**, закрой WoW, замени только папку аддона и полностью перезапусти игру: добавлены новые модули. Настройки WTF/SavedVariables сохраняются. Язык: `/qp language ru`, `/qp language en` или настройки. Автообновления внутри игры нет; постоянная ссылка на загрузку ведёт на свежий опубликованный релиз.
+Скачай **QuestPilot.zip** и замени только папку `QuestPilot` в `_forever_/Interface/AddOns/`. Настройки WTF/SavedVariables сохраняются. Новых модулей нет: после установки достаточно `/reload`. Автообновления внутри игры нет.
 
-Validation: Lua 5.1 regression tests, cold-start UI checks for enUS/enGB/ruRU and saved language overrides, mage provider checks in Russian/English, and ZIP checksum verification. Live in-game rendering has not been rechecked for this public package.
+Validation: Lua 5.1 regressions, Russian/English provider checks for the vendor and dungeon route, NPC preview/target transition and stale-click rejection, public locale and party-sync checks, installation and release ZIP hashes. Live in-game rendering has not been rechecked for this release.

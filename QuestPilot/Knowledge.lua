@@ -310,6 +310,10 @@ end
 function K:Locations(id,action,snapshot,preferences)
     local log=snapshot and snapshot.quests[id]
     local selected=preferences and preferences.targets and preferences.targets[id]
+    if action=="objective" and log and not selected and Q.Walkthroughs then
+        local vendor=Q.Walkthroughs:VendorCurrent(id,snapshot,self)
+        if vendor then return {vendor.location} end
+    end
     if log and U.Location(log.location) and (action=="turnin" and log.ready or action=="objective" and not selected and not log.ready) then
         return {log.location}
     end

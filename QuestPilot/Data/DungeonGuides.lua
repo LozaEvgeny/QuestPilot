@@ -318,7 +318,16 @@ step(97291,"Unending Torment: три реагента","Unending Torment: three 
     words("В Подгороде: Toxic Skullcap у Tawny Grisette на верхнем круге Торгового квартала; Blisterweed в бочке за учителем травничества (54.6, 49.6); Essence of Agony у продавца ядов Ezekiel Graves (75.6, 51.4). Вернись к Фаранеллу.",
         "In Undercity: Toxic Skullcap from Tawny Grisette on the upper Trade Quarter ring; Blisterweed in the barrel behind the herbalism trainer (54.6, 49.6); Essence of Agony from poison vendor Ezekiel Graves (75.6, 51.4). Return to Faranell."),
     faranellWhere,faranell,nil,faranell,97290)
-Q.DungeonSteps[97291].coordinatePoints={point(uc,54.6,49.6),point(uc,75.6,51.4)}
+-- Reviewed vendor relationship; this is a patrol landmark, not a live NPC position.
+local skullcapVendor=point(uc,65.2,49.8)
+skullcapVendor.entity="Npc";skullcapVendor.entityID=4554
+skullcapVendor.npcNames={ruRU="Шатенн Гризетт",enUS="Tawny Grisette",enGB="Tawny Grisette"}
+skullcapVendor.source="https://www.wowhead.com/forever/item=281246/toxic-skullcap"
+Q.DungeonSteps[97291].objectiveVendor={itemID=281246,aliases={"Ядовитая черепоганка","Toxic Skullcap"},
+    location=skullcapVendor,
+    instruction=words("Купи 1 ядовитую черепоганку у Шатенн Гризетт (Tawny Grisette), продавщицы грибов. Подгород, ВЕРХНЕЕ кольцо Торгового квартала, рядом с распорядителем полётов. Метка 65.2, 49.8 — ориентир её маршрута: продавщица ходит по кольцу. Если её не видно, нажми «Выбрать цель» ниже. После покупки сверяй оставшиеся реагенты с журналом.",
+        "Buy 1 Toxic Skullcap from Tawny Grisette, the mushroom vendor. Undercity, UPPER Trade Quarter ring near the flight master. The 65.2, 49.8 pin is a patrol landmark: she walks around the ring. If you cannot see her, click Target NPC below. After buying it, check your remaining reagents in the quest log.")}
+Q.DungeonSteps[97291].coordinatePoints={skullcapVendor,point(uc,54.6,49.6),point(uc,75.6,51.4)}
 step(97292,"Unending Torment: сыворотка","Unending Torment: the serum",16,faranellWhere,
     words("Выйди из лаборатории и поднимись к большому розовому червю над Отмаром, около 47, 60. Примени Hissing Serum из сумки или журнала. Нажать только на тело недостаточно. Вернись к Фаранеллу.",
         "Leave the lab and go up to the large pink worm above Othmar, around 47, 60. Use Hissing Serum from your bags or tracker, then return to Faranell."),

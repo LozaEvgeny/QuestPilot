@@ -132,6 +132,26 @@ Test("sword follows the selected portrait and refuses completed abandoned unsafe
     end)
 end)
 
+Test("skullcap vendor eye and sword share the live purchase objective and stop after buying",function()
+    fixture(function(v,s,k,c,data)
+        Q.game.Position=function() return s.position end
+        data.Npc[4554]={name="Шатенн Гризетт"}
+        s.locale="ruRU";s.quests={[97291]={title="Неизбывные мучения",ready=false,objectives={
+            {type="item",text="Ядовитая черепоганка: 0/1",finished=false},
+            {type="item",text="Жгуч-трава: 1/1",finished=true},
+            {type="item",text="Субстанция агонии: 1/1",finished=true}}}}
+        c.task=Q.Journeys.Quest(97292,k,s,Q.state.char.preferences).task
+        Q.UI:RenderTracker();assert(Q.CreaturePreview.eye:IsShown());Eq(Q.UI:TargetNPC().id,4554)
+        v:Open(97291);Eq(v.npcID,4554);Eq(v.npcTargetButton.displayedNPC.id,4554)
+        c.found=4554;c.click(Q.UI.npcFind);Eq(c.marks[4554],8)
+        c.marks[4554]=nil;c.found=9999;c.click(v.npcTargetButton);Eq(c.marks[9999],nil)
+        c.found=4554;c.click(v.npcTargetButton,function()s.quests[97291].objectives[1].finished=true end)
+        Eq(c.marks[4554],nil)
+        Q.UI:RenderTracker();assert(not Q.CreaturePreview.eye:IsShown());assert(not Q.UI.npcControls:IsShown())
+        v:Refresh();assert(not v.npcTargetButton:IsShown())
+    end)
+end)
+
 Test("hint sword is isolated from live hint layout and hides across combat tabs dragging and closing",function()
     fixture(function(v,s,k,c)
         v:Open(3341);local b=v.npcTargetButton

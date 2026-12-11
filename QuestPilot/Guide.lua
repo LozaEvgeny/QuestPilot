@@ -112,6 +112,8 @@ function G.ActionNPC(task,knowledge,snapshot,p)
     if hyjalActor then return hyjalActor end
     local rewardActor=Q.BiSRewards and Q.BiSRewards.Actor(task,knowledge,snapshot)
     if rewardActor then return rewardActor end
+    local vendor=Q.Walkthroughs and Q.Walkthroughs:VendorActor(task,knowledge,snapshot)
+    if vendor then return vendor end
     if task.action~="objective" then return G.NPC(task,knowledge,snapshot) end
     local log=snapshot.quests[task.id]
     if not log or log.ready or log.failed then return end
@@ -191,6 +193,8 @@ function G.PreviewNPCs(task,knowledge,snapshot,p)
     elseif task.action=="objective" then
         local log=snapshot.quests[task.id]
         if not log or log.ready or log.failed then return out end
+        local vendor=Q.Walkthroughs and Q.Walkthroughs:VendorActor(task,knowledge,snapshot)
+        if vendor then add(vendor.id,vendor.role,vendor.name) end
         local rewardActor=Q.BiSRewards and Q.BiSRewards.Actor(task,knowledge,snapshot)
         if rewardActor then add(rewardActor.id,rewardActor.role,rewardActor.name) end
         local targets=Q.Nameplates.Targets(knowledge,snapshot,p,task)
@@ -297,6 +301,11 @@ function G.PreviewDestination(task,npcID,knowledge,snapshot,p,preferred,kind)
     end
     if kind=="Item" then return nil,"item" end
     if task.indoor or task.classDungeon then return nil,"indoor" end
+    local vendor=Q.Walkthroughs and Q.Walkthroughs:VendorCurrent(task.id,snapshot,knowledge)
+    if kind=="Npc" and vendor and vendor.location.entityID==npcID then
+        return {id=task.id,action=task.action,title=chosen.name,location=U.Copy(vendor.location),
+            instruction=vendor.instruction,confidence=vendor.location.confidence,previewNPC=npcID}
+    end
     local points=knowledge:Spawns(kind,npcID)
     table.sort(points,function(a,b)
         if a.mapID~=b.mapID then return a.mapID<b.mapID end
