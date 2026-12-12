@@ -33,11 +33,11 @@ function E.Spec(class,id)
  return options[1]
 end
 function E.Categories(section)
- if section=="craft" then return Q.CraftingCatalog.Categories() end
+ if section=="craft" then return Q.MerchantCraftCatalog.Categories() end
  return Q.JournalCatalog.Categories(section)
 end
 function E.Items(section,key)
- if section=="craft" then return Q.CraftingCatalog.Items(key) end
+ if section=="craft" then return Q.MerchantCraftCatalog.Items(key) end
  return Q.JournalCatalog.Items(section,key)
 end
 function E.Owned(id)
@@ -48,6 +48,13 @@ end
 function E.Info(row)
  if U.ID(row.id) then
   local info=A.Item(row)
+  if row.merchantCraft then
+   if not info.loaded then info.name=row.name end
+   if info.level==nil then info.level=row.requiredLevel end
+   for k,v in pairs(row.itemFacts or {}) do if info[k]==nil then info[k]=v end end
+   -- The checked item type remains usable before the client's tooltip is cached.
+   if info.classID then info.loaded=true end
+  end
   if info.name=="" then info.name=T("Предмет #","Item #")..row.id end
   return info
  end
@@ -70,6 +77,10 @@ end
 function E.Matches(row,info,filters)
  local f=filters or {};local spec=E.Spec(f.class or "all",f.spec or "all")
  if row.class and spec.class and row.class~=spec.class then return false end
+ if row.classes and spec.class then
+  local allowed=false;for _,class in ipairs(row.classes) do if class==spec.class then allowed=true end end
+  if not allowed then return false end
+ end
  if row.faction and Q.snapshot and Q.snapshot.faction and row.faction~=Q.snapshot.faction then return false end
  if f.hideOwned and E.Owned(row.id)>0 then return false end
  local required=info.level or row.requiredLevel or row.level
@@ -99,5 +110,5 @@ function E.Actor(task,knowledge,snapshot)
  local name=knowledge and knowledge:Read("Npc",npc.id,"name")
  if not name or name=="" then name=npc.npcNames and npc.npcNames[Q.Locale.Game(snapshot and snapshot.locale)] end
  if not Q.Automation.TargetMacro(name) then return end
- return {id=npc.id,name=name,role=ui.entry.source or "",displayID=npc.displayID}
+ return {id=npc.id,name=name,role=ui.entry.source or "",displayID=npc.displayID,location=U.Copy(npc.location)}
 end

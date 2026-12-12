@@ -38,6 +38,15 @@ local s={locale=GetLocale(),level=60,class="SHAMAN",faction="Horde",quests={},co
 local p=Q.Handbook.Progress(s,"gnomeregan_teleport",false)
 local actor=Q.Handbook.NPC({guideID="gnomeregan_teleport",id=p.step.id,guideIndex=p.index,guideAction=p.action,guidePreview=true},Q.knowledge,s)
 Eq(actor.name,GetLocale()=="ruRU" and "Ногг" or "Nogg")
+Q.state.char.equipmentFilters={class="MAGE"}
+Q.EquipmentUI:Open("craft")
+local craft=Q.EquipmentUI
+Eq(craft.categoryKey,"tailoring");assert(craft.entry and craft.entry.merchantCraft)
+Eq(craft.heading:GetText(),EXPECTED_UI=="enUS" and "Merchant's Favor crafted equipment" or "Экипировка за торговые обязательства")
+Eq(craft.recipeButton:IsShown(),true)
+local seller=Q.Guide.ActionNPC(craft:Task(),Q.knowledge,Q.snapshot,{})
+Eq(seller.id,248202);Eq(seller.name,GetLocale()=="ruRU" and "Джим'бек" or "Jim'bek")
+Q.MenuUI:Open("route")
 assert(not Q.Automation.TargetMacro("NPC\n/cast Hearthstone"))
 assert(Q:SetLanguage("en"));Eq(Q.Locale.Get(),"enUS")
 assert(not Q:SetLanguage("unknown"));Eq(Q.Locale.Get(),"enUS")

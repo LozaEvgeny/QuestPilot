@@ -1,0 +1,17 @@
+# Merchant’s Favor equipment facts
+
+The Crafting catalog contains 233 equipment outputs: 65 tailoring, 79 leatherworking, 61 blacksmithing, 18 enchanting and 10 engineering recipes. Checked 2026-12-12. Bags, armor kits, profession tools, bombs and other consumables are excluded. This is a recipe acquisition catalog, not a BiS ranking.
+
+Recipe vendor membership and English recipe/output identities were checked against the installed QuestieDB 1.1.13 public item/NPC interfaces. The first three professions’ spell/output associations and Russian output names were checked against native client observations. Additional enchanting/engineering associations were checked through individual Wowhead recipe Use-spell and output links; localized identities and vendor membership were cross-checked against QuestieDB. No saved player records, third-party addon code or complete databases are included.
+
+Currency: Merchant’s Favor (3402), called «торговые обязательства» in this interface. The currency purchases the recipe, not its materials or finished item. Prices and profession skill requirements were cross-checked with individual recipe records at https://foreverchanges.pro/ru/merchants-favor and available native vendor observations. Game requirements may change: native recipe and output tooltips remain authoritative. No prose or artwork from those pages is included.
+
+Example recipe/output/spell IDs: Silky Boots 253892 / 253891 / 1257371; Silky Gloves 253916 / 253915 / 1257383; Silky Circlet 253952 / 253951 / 1257401; Silky Gown recipe 253964. Recipe pages: https://www.wowhead.com/forever/item=253952 and https://www.wowhead.com/forever/item=253964 . The four singular wristguard recipe associations were independently checked via their recipe Use spells: 251433→1252330, 251434→1252331, 251435→1252332, 251436→1252333.
+
+Horde vendors in the Barrens: Jim’bek 248202 (49.61,29.48), Pawani 248201 (49.60,29.66), Gor’mak 248197 (49.83,29.66). Alliance vendors in Redridge: Mivin Shadowweave 256735 (10.05,72.82), Daniel Stitchsong 256734 (10.05,72.65), Stondry Darkhammer 256730 (10.35,74.71). NPC names in both locales and coordinates were checked through the native QuestieDB interface. They are published locations, not claims of personal in-game validation.
+
+Pre-hotfix saved reagent counts are intentionally omitted. Materials are queried with the current client’s GetRecipeSchematic and validated against the output item. If unavailable, the UI keeps an explicit pending state and offers the native recipe tooltip/open-profession refresh. Class/subclass fallback facts allow usable-armor filtering before item data loads; full stats and unspecified slots wait for the client. Specialization filters are conservative stat relevance filters, not damage simulations.
+
+Additional equipment vendors: Beneris 248199 / Бенерис (Barrens49.69,29.76), Alynsia256732 / Алинсия (Redridge11.18,71.55); Fizzlefuse248200 / Шипоплав (Barrens49.79,29.70), Fritz Fizzle256733 / Фритц Финти (Redridge10.44,74.31). Nine relics use confirmed libram/idol/totem subclasses; explicit class restrictions are retained where supplied by the item page. Emergency Field Cloak is a trinket, whereas SAF-T Parachute uses the back slot. Brilliant Wand is an equippable ranged wand, not an enchanting rod.
+
+For24 additional outputs without a checked Russian name, the Russian UI temporarily shows the item ID until the client loads its localized name. No invented translation is presented as a native item name.

@@ -1,23 +1,21 @@
-QuestPilot 0.10.36-public — equipment and crafting journal.
+QuestPilot 0.10.37-public — Merchant's Favor equipment crafting.
 
-- New Catalog tab: Raids, PvP, Rewards and Crafting. Browse item cards with native tooltips, acquisition sources and requirements.
-- Filter by class, specialization, equipment category, character level, ownership or text. These are conservative relevance filters, not a BiS ranking; items with unavailable stats remain visible.
-- Raids, battleground rewards, honor sets and faction rewards read the installed ForeverDungeonJournal. Its reals and tier-set pages open through explicit buttons. Optional providers and their databases are not bundled.
-- Crafting lists recipes supplied by opened profession windows and saved Mastercraft observations, with reagents and known learning sources. Open each profession to populate its catalog; unlearned recipes appear when the client supplies them. This is not a complete bundled recipe database.
-- Confirmed source NPCs share QuestPilot's model preview and guarded target marker. Browsing does not change the active route.
+- Corrected the Crafting page to show equipment made from recipes sold for Merchant's Favor at the trading camps. The generic profession list, keys, rods, supplies, bags and certifications are no longer shown there.
+- Covers 233 equipment recipes across tailoring, leatherworking, blacksmithing, enchanting and engineering.
+- The reviewed equipment catalog is available without Mastercraft or a prior profession scan. Materials come only from the current client, avoiding outdated pre-hotfix saved counts; observations may identify learned recipes.
+- Each card separates the recipe's currency price from crafting materials, shows its vendor/location and requirements, and provides a dedicated native recipe tooltip. Mage browsing starts with tailored equipment.
+- Preserves class/spec, level, slot, ownership and text filters. Shared NPC preview/map/target controls remain reference-only and reject stale selections.
 
 ## Русский
 
-- Новая вкладка «Каталог»: «Рейды», «PvP», «Награды», «Крафт». У вещей есть подсказки при наведении, источник и условия получения.
-- Фильтры по классу, специализации, категории экипировки, уровню, наличию вещи и текстовый поиск. Это отбор по пригодности, не рейтинг BiS; неизвестные характеристики не скрывают предмет.
-- Рейды, поля боя, честь и репутационные награды берутся из установленного ForeverDungeonJournal. Реалы и комплекты открываются кнопкой в самом журнале.
-- Рецепты появляются после открытия профессии; также используются сохранённые наблюдения Mastercraft. Видны реагенты и известный источник обучения. Неизученные рецепты добавляются, если их предоставляет клиент; полнота зависит от доступных данных.
-- Для подтверждённых NPC доступны общие 3D-просмотр и выбор цели. Просмотр каталога не меняет маршрут.
+- «Крафт» теперь содержит экипировку по рецептам за торговые обязательства из торговых лагерей. Общий список профессий, отмычки, жезлы, расходники, сумки и сертификаты в этом разделе больше не показываются.
+- Добавлены 233 рецепта экипировки: портняжное, кожевенное, кузнечное и инженерное дело, а также оружие/реликвии из наложения чар.
+- Каталог доступен сразу, без сканов и Mastercraft. Материалы берутся из текущего клиента: старые сохранённые количества до хотфикса больше не используются.
+- В карточке отдельно показаны цена рецепта в обязательствах и материалы для изготовления, продавец с координатами, требования. Для рецепта есть своя игровая подсказка. Маг начинает просмотр с портняжной экипировки.
+- Фильтры и проверка наличия вещей сохранены. 3D-просмотр, карта и выбор NPC используют общие проверки и не меняют маршрут.
 
-Download **QuestPilot.zip**, close WoW, and replace only `QuestPilot` in `_forever_/Interface/AddOns/`. Keep WTF/SavedVariables. **Restart WoW** to register the new TOC modules.
+Download **QuestPilot.zip**, close WoW, and replace only `QuestPilot` in `_forever_/Interface/AddOns/`. Keep WTF/SavedVariables. **Restart WoW** to register new modules; then `/qp craft`.
 
-Скачай **QuestPilot.zip**, закрой игру и замени только папку `QuestPilot` в `_forever_/Interface/AddOns/`. Настройки сохраняются. **Полностью перезапусти WoW**, чтобы загрузились новые модули.
+После установки **полностью перезапусти WoW**, затем введи `/qp craft`. Настройки и маршруты сохраняются.
 
-Shortcuts: `/qp catalog`, `/qp raids`, `/qp pvp`, `/qp rewards`, `/qp craft`.
-
-Validation: private/public Lua regressions, optional provider and recipe scanner cases, filters and stale NPC protection, public locales, party sync, package and installed-file hashes. Live in-game rendering remains unverified.
+Validation: private/public Lua regressions, merchant membership and non-equipment exclusion, recipe prices/materials and NPC targets, public locales, party sync, archives and installed hashes. Live in-game rendering remains unverified.

@@ -213,6 +213,8 @@ function M:Refresh()
                     if (frame.task.previewNPC or frame.task.previewObject) and not Q.Guide.RefreshPreviewDestination(frame.task,Q:CurrentTask(),Q.knowledge,Q.snapshot,Q.state.char.preferences) then
                         self:Refresh();return
                     end
+                    -- Catalogue points are references, not quest IDs or route actions.
+                    if frame.task.catalogKey then return end
                     if mouse=="LeftButton" and U.Call(_G.IsShiftKeyDown) and Q.PathBridge:API() then
                         -- These buttons are not native map pins, so canvas click handlers never see them.
                         Q.PathBridge:MapClick(frame.task); return

@@ -21,3 +21,5 @@ The equipment catalog reads ForeverDungeonJournal's exported raid/PvP/faction ta
 Small built-in records contain selected quest IDs, level conditions, and location facts with original instructions. Source URLs and evidence labels are retained in the Lua data. Published/transferred coordinates are not claims of in-game verification. Full source articles, site databases, and commercial guides are not republished.
 
 Game assets referenced by client paths remain the property of their respective owners. QuestPilot is not affiliated with or endorsed by Blizzard or the authors of its data sources.
+
+The Merchant’s Favor crafting page includes independently reviewed equipment IDs, names, vendor locations, recipe prices and skill requirements. Sources and limits: [docs/MERCHANT_CRAFT.md](docs/MERCHANT_CRAFT.md). Current materials are read from the client; player records and stale saved reagent quantities are not bundled.

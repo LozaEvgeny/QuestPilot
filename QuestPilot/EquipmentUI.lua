@@ -45,6 +45,7 @@ function V:Invalidate()
 end
 function V:Open(section)
  if ({raids=true,pvp=true,rewards=true,craft=true})[section] then self.section=section;self.categoryKey=nil;self.categoryOffset=0 end
+ if self.section=="craft" and not self.categoryKey then self.categoryKey=Q.MerchantCraftCatalog.Default(self:Filters().class) end
  self:Invalidate();Q.MenuUI:Open("equipment")
 end
 function V:Task()
@@ -85,7 +86,7 @@ function V:Build()
  if self.frame then return end
  local f=CreateFrame("Frame",nil,Q.UI.frame);place(f,12,-112,854,491)
  f:SetFrameLevel(Q.UI.frame:GetFrameLevel()+5);f:EnableMouse(true);S.Panel(f);self.frame=f
- label(f,12,-7,700,25,17):SetText(T("Каталог экипировки и рецептов","Equipment & recipe journal"))
+ self.heading=label(f,12,-7,700,25,17)
  self.preview=Q.CreaturePreview:NewHandbook(self,f,"QuestPilotEquipmentCreaturePreview")
  self.preview.referenceOnly=true;self.preview.routeButton:Hide()
  self.targetFrameName="QuestPilotEquipmentTargetSquare"
@@ -148,6 +149,11 @@ function V:Build()
  self.detailBody=CreateFrame("Frame",nil,self.detailScroll);self.detailBody:SetSize(235,264);self.detailScroll:SetScrollChild(self.detailBody)
  self.detailTitle=button(self.detailBody,"",0,0,234,function() if self.entry then tip(self.detailTitle,self.entry) end end)
  self.detailTitle:SetScript("OnEnter",function(b) tip(b,self.entry) end);self.detailTitle:SetScript("OnLeave",leave)
+ self.recipeButton=button(self.detailBody,T("Рецепт у торговца","Vendor recipe"),0,-34,234,function(b)
+  if self.entry and self.entry.recipeItemID then tip(b,{id=self.entry.recipeItemID}) end
+ end)
+ self.recipeButton:SetScript("OnEnter",function(b) if self.entry and self.entry.recipeItemID then tip(b,{id=self.entry.recipeItemID}) end end)
+ self.recipeButton:SetScript("OnLeave",leave);self.recipeButton:Hide()
  self.detailText=label(self.detailBody,0,-36,234,0,12,true)
  self.link=button(f,T("Предмет / источник","Item / source"),568,-435,274,function()
   if self.category and self.category.external then
@@ -177,22 +183,31 @@ function V:Build()
 end
 function V:Details()
  local row=self.entry
+ if row and row.merchantCraft then Q.MerchantCraftCatalog.Materials(row) end
  for _,b in ipairs(self.reagentRows) do b:Hide() end
  local external=self.category and self.category.external
+ local recipe=row and U.ID(row.recipeItemID)
+ self.recipeButton:SetShown(recipe==true);place(self.detailText,0,recipe and -71 or -36,234,0)
  self.link:SetShown(external or row~=nil and (U.ID(row.id) or U.ID(row.spellID)))
  self.link:SetText(external and T("Открыть Dungeon Journal","Open Dungeon Journal") or T("Предмет / источник","Item / source"))
  if not row then self.detailTitle:Hide();self.detailText:SetText(external and self.category.description or T("Выбери предмет или рецепт слева.","Select an item or recipe on the left."));self.detailBody:SetHeight(264);return end
  local info=E.Info(row);self.detailTitle:SetText(info.name);self.detailTitle:Show()
  local lines={}
+ if row.merchantCraft then
+  lines[#lines+1]=T("ЦЕНА РЕЦЕПТА\n","RECIPE COST\n")..tostring(row.cost or "?")..T(" торговых обязательств"," Merchant's Favor")
+ end
  if row.source and row.source~="" then lines[#lines+1]=T("ГДЕ ПОЛУЧИТЬ\n","SOURCE\n")..row.source end
- if row.requirements and row.requirements~="" then lines[#lines+1]=T("УСЛОВИЯ\n","REQUIREMENTS\n")..row.requirements end
+ local requirements=row.requirements
+ if row.merchantCraft and info.level then requirements=(requirements or "")..T("\nНосить с уровня: ","\nEquip at level: ")..info.level end
+ if requirements and requirements~="" then lines[#lines+1]=T("УСЛОВИЯ\n","REQUIREMENTS\n")..requirements end
  if U.ID(row.id) then lines[#lines+1]=E.Owned(row.id)>0 and T("Уже есть: ","Owned: ")..E.Owned(row.id) or T("Этой вещи ещё нет в сумках или банке.","Not in your bags or bank.") end
  if row.learned~=nil then lines[#lines+1]=row.learned and T("Рецепт уже изучен.","Recipe already learned.") or T("Рецепт пока не изучен.","Recipe not learned yet.") end
  if row.outputCount then lines[#lines+1]=T("За изготовление: ","Per craft: ")..tostring(row.outputCount) end
  if row.reagents and #row.reagents>0 then lines[#lines+1]=T("РЕАГЕНТЫ НА ОДНО ИЗГОТОВЛЕНИЕ","REAGENTS PER CRAFT") end
+ if row.materialsPending then lines[#lines+1]=T("МАТЕРИАЛЫ\nНаведи на «Рецепт у торговца», чтобы увидеть материалы в игровой подсказке. Для списка здесь открой окно профессии и нажми «Обновить материалы».","MATERIALS\nHover over Vendor recipe for the in-game materials tooltip. To load the list here, open the profession window and click Refresh materials.") end
  if #lines==0 then lines[1]=T("Подробности пока не указаны в источнике.","No further details supplied by the source.") end
  self.detailText:SetText(table.concat(lines,"\n\n"));self.detailText:SetHeight(0)
- local y=45+self.detailText:GetStringHeight()
+ local y=(recipe and 80 or 45)+self.detailText:GetStringHeight()
  for i,r in ipairs(row.reagents or {}) do if i>30 then break end
   local b=self.reagentRows[i]
   if not b then
@@ -210,6 +225,8 @@ function V:Refresh()
  local shown=Q.UI.tab=="equipment" and not Q.UI.advanced
  if not shown then if self.frame then self.frame:Hide() end;return end
  self:Build();self.frame:Show()
+ self.heading:SetText(self.section=="craft" and T("Экипировка за торговые обязательства","Merchant's Favor crafted equipment") or T("Каталог экипировки и рецептов","Equipment & recipe journal"))
+ self.reload:SetText(self.section=="craft" and T("Обновить материалы","Refresh materials") or T("Обновить","Refresh"))
  local f=self:Filters();local spec=E.Spec(f.class,f.spec)
  for _,c in ipairs(E.Classes()) do if c.id==f.class then self.classButton:SetText(c.name.."  v") end end
  self.specButton:SetText(spec.name.."  v")
@@ -240,7 +257,9 @@ function V:Refresh()
   if value then
    b.entry,b.info=value.row,value.info;b.icon:SetTexture(value.info.icon);b.title:SetText(value.info.name)
    local color=({[2]={.25,1,.25},[3]={.35,.67,1},[4]={.78,.5,1},[5]={1,.65,.25}})[value.info.quality] or S.ivory
-   b.title:SetTextColor(unpack(color));b.meta:SetText((E.Owned(value.row.id)>0 and T("Есть · ","Owned · ") or "")..(value.row.group or value.row.profession or value.info.kind or ""))
+   b.title:SetTextColor(unpack(color))
+   local meta=value.row.merchantCraft and (T("С ур. ","Level ")..tostring(value.info.level or "?").." · "..tostring(value.row.cost or "?")..T(" обязательств"," Favor")) or (value.row.group or value.row.profession or value.info.kind or "")
+   b.meta:SetText((E.Owned(value.row.id)>0 and T("Есть · ","Owned · ") or "")..meta)
    fill(b,value.row.key==self.selected and .28 or .105,value.row.key==self.selected and .18 or .075,.035)
   end
  end
@@ -249,10 +268,10 @@ function V:Refresh()
  self.empty:SetShown(#matches==0)
  self.empty:SetText(category and category.external and category.title
   or status=="missing_provider" and T("Включи ForeverDungeonJournal, чтобы открыть его рейды, PvP и награды.","Enable ForeverDungeonJournal to browse its raids, PvP and rewards.")
-  or self.section=="craft" and #rows==0 and T("Открой окно нужной профессии, затем нажми «Обновить». Здесь появятся рецепты, доступные клиенту, включая неизученные. Также учитываются сохранённые сканы Mastercraft.","Open the profession window, then click Refresh. Recipes supplied by the client, including unlearned recipes, will appear here. Saved Mastercraft scans are also supported.")
+  or self.section=="craft" and #rows==0 and T("В этой категории пока нет подтверждённых рецептов за торговые обязательства.","No confirmed Merchant's Favor equipment recipes in this category yet.")
   or #rows>0 and T("Ничего не подходит. Нажми «Сбросить фильтры», чтобы увидеть весь список.","No matches. Reset filters to see the full list.")
   or T("Этот раздел пока не заполнен в установленном источнике.","This section is not yet populated in the installed source."))
- self.note:SetText(self.section=="craft" and T("Крафт: сканы профессий и персонажей. Фильтр по характеристикам; неизвестные данные не скрываются.","Crafting: profession and character scans. Stat-based filter; unknown data remains visible.")
+ self.note:SetText(self.section=="craft" and T("За обязательства покупается рецепт, затем вещь изготавливается. Наведи на вещь или рецепт — увидишь характеристики и требования.","Favor buys the recipe; craft the item separately. Hover over the item or recipe for its stats and requirements.")
   or T("Данные Dungeon Journal · Наведи на предмет: характеристики · Shift-клик: ссылка в чат","Dungeon Journal data · Hover: item stats · Shift-click: chat link"))
  self:Details();self.preview:Refresh();self:SyncTargetButton()
 end

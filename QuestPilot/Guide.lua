@@ -298,6 +298,12 @@ function G.PreviewDestination(task,npcID,knowledge,snapshot,p,preferred,kind)
         if row.id==npcID and (row.kind or "Npc")==kind then chosen=row;break end
     end
     if not chosen then return nil,"stale" end
+    if task.catalogKey and U.Location(chosen.location) then
+        local point=chosen.location
+        if preferred and (not U.Location(preferred) or preferred.mapID~=point.mapID or preferred.x~=point.x or preferred.y~=point.y) then return nil,"stale" end
+        return {id=task.id,action=task.action,title=chosen.name,location=U.Copy(point),confidence="published",previewNPC=npcID,
+            catalogKey=task.catalogKey,catalogCategory=task.catalogCategory,catalogSection=task.catalogSection}
+    end
     if task.guideID then
         local current=Q.Handbook.Target(task.guideID,task.guidePreview)
         if not current then return nil,"stale" end
@@ -331,11 +337,17 @@ function G.PreviewDestination(task,npcID,knowledge,snapshot,p,preferred,kind)
     end
     if not best then return nil,"location" end
     return {id=task.id,action=task.action,title=chosen.name,location=U.Copy(best),confidence=best.confidence or "transferred",
-        previewNPC=kind=="Npc" and npcID or nil,previewObject=kind=="Object" and npcID or nil}
+        previewNPC=kind=="Npc" and npcID or nil,previewObject=kind=="Object" and npcID or nil,
+        catalogKey=task.catalogKey,catalogCategory=task.catalogCategory,catalogSection=task.catalogSection}
 end
 
 function G.RefreshPreviewDestination(preview,current,knowledge,snapshot,p)
     if preview and preview.previewFarmID then return Q.Farming.RefreshPreviewDestination(preview,current,knowledge,snapshot) end
+    if preview and preview.catalogKey then
+        current=Q.EquipmentUI and Q.EquipmentUI:Task()
+        if not current or preview.catalogKey~=current.catalogKey or preview.catalogCategory~=current.catalogCategory
+            or preview.catalogSection~=current.catalogSection then return end
+    end
     if preview and preview.guideID then
         current=Q.Handbook.Target(preview.guideID,preview.guidePreview)
         if not current or preview.guideIndex~=current.guideIndex or preview.guideAction~=current.guideAction then return end

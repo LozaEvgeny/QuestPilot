@@ -22,7 +22,7 @@ The tested client interface is **16001**. This is an early public build; in-game
 - Horde mage quest chains with rewards and item/spell tooltips; expanded paladin quests.
 - [Opt-in party quest guidance](docs/PARTY_SYNC.md) via the Together button, with each player's own progress.
 - Hyjal chains, equipment goals, and dungeon loot sources.
-- Equipment Catalog: raids, PvP and faction rewards from the optional ForeverDungeonJournal, plus crafting recipes from opened professions and local Mastercraft scans. Class/spec filters, item tooltips, requirements and reagents; `/qp catalog` or `/qp craft`. Recipe coverage depends on available scans and is not a complete bundled database.
+- Equipment Catalog: raids, PvP and faction rewards from the optional ForeverDungeonJournal. The Crafting page focuses on equipment made from Merchant's Favor recipes, with vendor locations, recipe prices, materials and class/spec filters. It works without profession scans; the current client supplies materials when available. Open `/qp catalog` or `/qp craft`.
 - NPC model previews and click-to-target controls, with client combat restrictions.
 - Custom map waypoints and optional pathfinding integration.
 - English/Russian UI: Settings → Interface language, or `/qp language en`, `/qp language ru`, `/qp language auto`; then `/reload`.
@@ -37,7 +37,7 @@ Quest names and exact NPC targeting names follow the game client even when the i
 
 Для полной базы заданий и координат отдельно установи Forever-версию **QuestieDB**. Язык выбирается автоматически; вручную: `/qp language ru` или `/qp language en`, затем `/reload`.
 
-Вкладка «Каталог» содержит рейды, PvP и награды из установленного ForeverDungeonJournal, а также рецепты крафта с фильтрами класса и специализации. Для заполнения рецептов открой окно нужной профессии; учитываются и локальные сканы Mastercraft. Команды: `/qp catalog`, `/qp craft`. Полнота рецептов зависит от данных клиента и сохранённых сканов.
+Вкладка «Каталог» содержит рейды, PvP и награды из установленного ForeverDungeonJournal. Раздел «Крафт» показывает экипировку по рецептам за торговые обязательства: цену рецепта, продавца, требования и материалы. Каталог доступен сразу; актуальные материалы запрашиваются у клиента. Команды: `/qp catalog`, `/qp craft`.
 
 Каталог купленного Goldguide и его иллюстрации в публичную версию не входят. Остальные перечисленные функции и собственные точки на карте доступны.
 
