@@ -76,11 +76,11 @@ Test("dungeon browser shows future empty dungeons and explains uncertainty witho
     end)
 end)
 
-Test("simple menu has seven click-accessible tabs and launcher with legacy tools hidden",function()
+Test("simple menu has eight click-accessible tabs and launcher with legacy tools hidden",function()
     scenario(function()
         local m=Q.MenuUI
-        local count=0; for _ in pairs(m.tabs) do count=count+1 end; Eq(count,7)
-        for _,tab in ipairs({"route","class","dungeons","chains","professions","farming","bis"}) do
+        local count=0; for _ in pairs(m.tabs) do count=count+1 end; Eq(count,8)
+        for _,tab in ipairs({"route","class","dungeons","chains","professions","farming","bis","equipment"}) do
             m.tabs[tab].scripts.OnClick(); Eq(Q.UI.tab,tab); Eq(Q.UI.frame:IsShown(),true)
             Eq(Q.UI.legacy:IsShown(),false); Eq(m.header:IsShown(),true)
             Eq(Q.HandbookUI.frame:IsShown(),tab=="chains" or tab=="professions")

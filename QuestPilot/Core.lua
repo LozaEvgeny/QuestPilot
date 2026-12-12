@@ -187,6 +187,7 @@ function Q:Initialize()
     self.snapshot=self.game:Snapshot()
     self.HUD.muteProgressOnce=true
     self.UI:Build(); self.UI:Refresh(); self.UI:AttachQuestLog(); self.MapSelection:Attach();self.PartySync:Initialize()
+    self.CraftingCatalog.Initialize()
     self.jobGeneration=nil
     self.job=coroutine.create(function()
         self.knowledge:Index(function() coroutine.yield() end)
@@ -308,6 +309,9 @@ if _G.CreateFrame then
         elseif verb=="dungeons" then Q.MenuUI:Open("dungeons"); return
         elseif verb=="farm" or verb=="farming" then Q.FarmingUI:Open(); return
         elseif verb=="bis" then Q.BiSUI:Open(); return
+        elseif verb=="catalog" then Q.EquipmentUI:Open();return
+        elseif verb=="raids" or verb=="pvp" or verb=="rewards" then Q.EquipmentUI:Open(verb);return
+        elseif verb=="craft" then Q.EquipmentUI:Open("craft");return
         elseif verb=="loot" then Q.DungeonBiSUI:Open(); return
         elseif verb=="gear" then
             local ok,report,err=pcall(Q.game.ExportEquipment,Q.game)

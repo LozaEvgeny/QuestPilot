@@ -291,6 +291,7 @@ extraRU.chains="Полезные квесты"; extraEN.chains="Useful quests"
 extraRU.professions="Профессии"; extraEN.professions="Professions"
 extraRU.farming="Места фарма"; extraEN.farming="Farming spots"
 extraRU.bis="Best in Slot"; extraEN.bis="Best in Slot"
+extraRU.equipment="Каталог"; extraEN.equipment="Catalog"
 for key,value in pairs(travelEN) do extraEN[key]=value end
 for key,value in pairs(extraRU) do ru[key]=value end
 for key,value in pairs(extraEN) do en[key]=value end

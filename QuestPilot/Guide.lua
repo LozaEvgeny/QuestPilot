@@ -106,6 +106,7 @@ end
 -- A spawn point alone is not proof; nameplates and buttons share the same facts.
 function G.ActionNPC(task,knowledge,snapshot,p)
     if not task or task.fromBag or task.viaHearth or task.needsSupplies or task.objectivesCollected then return end
+    if task.catalogKey then return Q.EquipmentCatalog.Actor(task,knowledge,snapshot) end
     if task.dungeonBiS then return Q.DungeonBiS.Actor(task,knowledge,snapshot) end
     if task.guideID then return Q.Handbook.NPC(task,knowledge,snapshot) end
     local hyjalActor=Q.Hyjal and Q.Hyjal.Actor(task,knowledge,snapshot)
@@ -145,6 +146,9 @@ end
 -- Read-only visual choices. Unlike the targeting macro, a preview can show
 -- several verified alternatives without selecting one as the route's goal.
 function G.PreviewNPCs(task,knowledge,snapshot,p)
+    if task and task.catalogKey then
+        local npc=Q.EquipmentCatalog.Actor(task,knowledge,snapshot);return npc and {npc} or {}
+    end
     local mage=Q.Mage and Q.Mage:Targets(task,knowledge,snapshot)
     if mage then
         local out={};for _,row in ipairs(mage) do if row.kind=="Npc" then out[#out+1]=row end end
@@ -219,6 +223,7 @@ end
 -- Include world-object sources of outstanding items, plus a clearly labelled
 -- inventory icon for items without an object source. Keep NPC-only callers intact.
 function G.PreviewTargets(task,knowledge,snapshot,p)
+    if task and task.catalogKey then return G.PreviewNPCs(task,knowledge,snapshot,p) end
     local mage=Q.Mage and Q.Mage:Targets(task,knowledge,snapshot)
     if mage then return mage end
     local out=G.PreviewNPCs(task,knowledge,snapshot,p)

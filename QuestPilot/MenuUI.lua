@@ -41,8 +41,8 @@ function M:Build(parent)
     button(h,Q.L.options,677,-9,137,function() Q.UI.settings:Show() end)
     button(h,"×",823,-9,30,function() parent:Hide() end)
     self.tabs={}
-    for i,key in ipairs({"route","class","dungeons","chains","professions","farming","bis"}) do
-        self.tabs[key]=button(h,Q.L[key],14+(i-1)*120,-67,116,function() self:Open(key) end)
+    for i,key in ipairs({"route","class","dungeons","chains","professions","farming","bis","equipment"}) do
+        self.tabs[key]=button(h,Q.L[key],14+(i-1)*105,-67,101,function() self:Open(key) end)
         local caption=self.tabs[key].GetFontString and self.tabs[key]:GetFontString()
         if caption then Q.JournalTheme.Font(caption,10) end
     end
@@ -92,7 +92,7 @@ function M:Build(parent)
 end
 
 function M:Open(tab,selected,preview)
-    local allowed={route=true,class=true,dungeons=true,chains=true,professions=true,farming=true,bis=true}
+    local allowed={route=true,class=true,dungeons=true,chains=true,professions=true,farming=true,bis=true,equipment=true}
     tab=allowed[tab] and tab or "route"
     if tab~=Q.UI.tab then self.selected=nil; self.offset=0 end
     self.preview=preview
@@ -581,18 +581,19 @@ function M:Refresh()
     if Q.ClassJournal then Q.ClassJournal:Header(self) end
     local advanced=Q.UI.advanced==true
     Q.UI.legacy:SetShown(advanced); self.header:SetShown(not advanced)
-    local book=Q.UI.tab=="chains" or Q.UI.tab=="professions" or Q.UI.tab=="farming" or Q.UI.tab=="bis"
+    local book=Q.UI.tab=="chains" or Q.UI.tab=="professions" or Q.UI.tab=="farming" or Q.UI.tab=="bis" or Q.UI.tab=="equipment"
     self.body:SetShown(not advanced and not book)
     if Q.DungeonUI and Q.DungeonUI.frame and (advanced or Q.UI.tab~="dungeons") then Q.DungeonUI.frame:Hide() end
     if Q.ClassJournal and Q.ClassJournal.frame then Q.ClassJournal.frame:Hide() end
     if Q.FarmingUI then Q.FarmingUI:Refresh() end
     if Q.BiSUI then Q.BiSUI:Refresh() end
+    if Q.EquipmentUI then Q.EquipmentUI:Refresh() end
     if Q.DungeonBiSUI and (advanced or Q.UI.tab~="dungeons") then Q.DungeonBiSUI:Refresh(false) end
     if advanced then Q.HandbookUI.frame:Hide(); return end
     local ready=0
     if Q.classSnapshot==Q.snapshot then for _,r in ipairs(Q.classJourneys or {}) do if r.task then ready=ready+1 end end end
     for key,b in pairs(self.tabs) do
-        b:SetText((key==Q.UI.tab and "> " or key=="class" and ready>0 and "! " or "") .. Q.L[key])
+        b:SetText((key==Q.UI.tab and "> " or key=="class" and ready>0 and "! " or "") .. (key=="class" and T("Класс","Class") or Q.L[key]))
     end
     local char,s=Q.state.char,Q.snapshot
     self.activity:SetText(char.journey and (T("Сейчас: ","Now: ") .. (char.journey.kind=="class" and Q.L.class

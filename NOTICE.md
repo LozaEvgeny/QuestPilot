@@ -16,6 +16,8 @@ The author's purchased Studen Albatroz Goldguide, translations of its catalog, a
 
 QuestPilot reads an independently installed QuestieDB for quest/NPC data, Shortest Path Forever for pathfinding, and ForeverDungeonJournal for supported dungeon-atlas information. Their code, full databases, and artwork remain in those addons and are not bundled or covered by QuestPilot's MIT license.
 
+The equipment catalog reads ForeverDungeonJournal's exported raid/PvP/faction tables at runtime and can open its reals/set pages on request. The crafting catalog reads native profession APIs and locally observed Mastercraft recipe/trainer records. No packaged Mastercraft database or code, third-party player settings, or provider artwork is redistributed.
+
 Small built-in records contain selected quest IDs, level conditions, and location facts with original instructions. Source URLs and evidence labels are retained in the Lua data. Published/transferred coordinates are not claims of in-game verification. Full source articles, site databases, and commercial guides are not republished.
 
 Game assets referenced by client paths remain the property of their respective owners. QuestPilot is not affiliated with or endorsed by Blizzard or the authors of its data sources.

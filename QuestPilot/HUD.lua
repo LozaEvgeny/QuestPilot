@@ -214,6 +214,7 @@ function P:Layout()
     local buttonTop=whereTop+whereHeight+6
     self.mapButton:ClearAllPoints();self.mapButton:SetPoint("TOPLEFT",14,-buttonTop)
     self.routeButton:ClearAllPoints();self.routeButton:SetPoint("TOPLEFT",126,-buttonTop)
+    self.routeButton:SetShown(not self.referenceOnly)
     for _,button in ipairs({self.mapButton,self.routeButton}) do
         if place then button:Enable() else button:Disable() end
     end
@@ -229,6 +230,7 @@ function P:Layout()
 end
 
 function P:Travel(mapOnly)
+    if self.referenceOnly and not mapOnly then return end
     if not self.key or not self.frame:IsShown() then return end
     local rows,key=self:Choices()
     local row=self.rows[self.index]
