@@ -93,9 +93,16 @@ function B:Refresh()
     self:Build(Q.UI.frame)
     local visible=Q.UI.tab=="farming" and not Q.UI.advanced
     self.frame:SetShown(visible);if not visible then self.preview:Close();return end
-    local s=Q.snapshot or {};local cards=Q.Farming.List(s,self.query,self.all,self.category)
-    self.version:SetText(Q.Handbook.Text("Публичная сборка · собственные точки доступны", "Public build · custom waypoints available"))
+    local s=Q.snapshot or {}
     local searching=type(self.query)=="string" and self.query:find("%S")~=nil
+    local context=table.concat({tostring(s.level),tostring(s.faction),tostring(s.position and s.position.mapID)},":")
+    local recommendationsChanged=not self.all and not searching and self.recommendationContext~=context
+    if recommendationsChanged then
+        self.selected=nil;self.offset=0
+    end
+    self.recommendationContext=context
+    local cards=Q.Farming.List(s,self.query,self.all,self.category)
+    self.version:SetText(Q.Handbook.Text("Публичная сборка · собственные точки доступны", "Public build · custom waypoints available"))
     self.filter:SetText(searching and Q.Locale.Translate("Поиск: все уровни") or self.all and Q.Locale.Translate("Все уровни") or Q.Locale.Translate("Для моего уровня"))
     if searching then self.filter:Disable() else self.filter:Enable() end
     self.categoryButton:SetText(Q.Locale.Translate(self.category) or Q.Locale.Translate("Все способы"))
@@ -103,8 +110,10 @@ function B:Refresh()
     local selected
     for i,c in ipairs(cards) do if c.id==self.selected then selected=c;self.offset=math.floor((i-1)/7)*7;break end end
     selected=selected or cards[self.offset+1]
-    if self.card~=selected then
-        self.pointIndex=1
+    if self.card~=selected or recommendationsChanged then
+        local _,nearest
+        if selected then _,nearest=Q.Farming.LocalDestination(selected,s) end
+        self.pointIndex=nearest or 1
         local activePoint=Q.state and Q.state.char.waypoint
         if selected and activePoint and activePoint.farmID==selected.id then self.pointIndex=activePoint.farmPointIndex or 1 end
         self.scroll:SetVerticalScroll(0);if self.viewer then self.viewer:Hide() end
@@ -116,7 +125,11 @@ function B:Refresh()
     for i,r in ipairs(self.rows) do
         local card=cards[self.offset+i];r.card=card;r:SetShown(card~=nil)
         if card then
-            r.title:SetText(U.Text(card.title));r.status:SetText((card.level and (card.level.."+") or Q.Locale.Translate("Уровень не указан")).." · "..(active==card and Q.Locale.Translate("Веду") or Q.Locale.Translate(card.category)))
+            local band=Q.Farming.Band(card,s)
+            local label=({now="По уровню",soon="Чуть сложнее",later="На будущее",lower="Проще",unknown="Уровень не указан"})[band]
+            local here=Q.Farming.LocalDestination(card,s)
+            local place=not U.Location(s.position) and "Зона неизвестна" or here and "Здесь" or #(card.destinations or {})==0 and "По карте" or "Другая зона"
+            r.title:SetText(U.Text(card.title));r.status:SetText((card.level and (card.level.."+ | ") or "")..Q.Locale.Translate(active==card and "Веду" or label).." | "..Q.Locale.Translate(place))
             r.bg:SetColorTexture(card==selected and .25 or .05,card==selected and .20 or .11,.10,1)
         end
     end

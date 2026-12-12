@@ -1,19 +1,19 @@
-QuestPilot 0.10.34-public — built-in Toxic Skullcap vendor guidance.
+QuestPilot 0.10.35-public — farming recommendations by level and current zone.
 
-- Unending Torment now routes to Tawny Grisette while Toxic Skullcap is still missing, instead of the generic quest pin in Undercity.
-- The tracker and quest hint show the vendor's 3D preview and the existing Target NPC button. Buying the item removes the vendor from the current objective; real quest-log readiness still controls turn-in guidance.
-- The location is labelled as a patrol landmark on the upper Trade Quarter ring near the flight master, because the vendor moves.
+- The farming recommendation engine prioritizes camps in the player's current zone and compares the author's suggested level with the character's level. Suggestions one level ahead are visible with a difficulty note; spots more than three levels below remain in the full catalog and search.
+- The list explains whether a spot is local or in another zone. Changing zone or level refreshes the recommendation selection without changing the active route.
+- Opening a card selects its nearest confirmed camp on the current map. An existing active route keeps its chosen camp.
+- The public build includes the engine improvements and synthetic regression tests. The purchased personal Goldguide catalog and maps are not distributed; the public Farming page continues to offer custom waypoints.
 
 ## Русский
 
-- На этапе сбора реагентов «Неизбывных мучений» маршрут ведёт к Шатенн Гризетт, пока не куплена ядовитая черепоганка. Ручной ввод координат не нужен.
-- В трекере и подсказке доступны модель продавщицы и кнопка «Выбрать цель». После зачёта покупки эта цель убирается; сдача задания определяется журналом игры.
-- Указано, что продавщица ходит по верхнему кольцу Торгового квартала у распорядителя полётов, а метка показывает ориентир её маршрута.
+- Рекомендации фарма учитывают текущую зону и близость рекомендованного автором уровня. Места на один уровень вперёд показаны с пояснением; места более чем на три уровня ниже остаются в общем каталоге и поиске.
+- В списке видно, находится ли место в твоей зоне. При смене уровня или зоны выбор рекомендации пересчитывается, не меняя активный маршрут.
+- Карточка открывает ближайший подтверждённый участок в текущей зоне. Уже выбранный участок активного маршрута сохраняется.
+- Публичная сборка содержит изменения движка и тесты. Купленный личный Goldguide и карты в неё не входят; доступны собственные точки на карте.
 
-Download **QuestPilot.zip** and replace only `QuestPilot` in `_forever_/Interface/AddOns/`. Keep WTF/SavedVariables. This update changes existing modules only: `/reload` loads it after installation. Install the Forever edition of QuestieDB separately for full quest/NPC data.
+Download **QuestPilot.zip** and replace only `QuestPilot` in `_forever_/Interface/AddOns/`. Keep WTF/SavedVariables. Existing modules changed: `/reload` loads the update.
 
-The purchased Goldguide catalog and its maps are not included. The Farming page still offers custom map waypoints.
+Скачай **QuestPilot.zip** и замени только папку `QuestPilot` в `_forever_/Interface/AddOns/`. Настройки сохраняются. После установки достаточно `/reload`.
 
-Скачай **QuestPilot.zip** и замени только папку `QuestPilot` в `_forever_/Interface/AddOns/`. Настройки WTF/SavedVariables сохраняются. Новых модулей нет: после установки достаточно `/reload`. Автообновления внутри игры нет.
-
-Validation: Lua 5.1 regressions, Russian/English provider checks for the vendor and dungeon route, NPC preview/target transition and stale-click rejection, public locale and party-sync checks, installation and release ZIP hashes. Live in-game rendering has not been rechecked for this release.
+Validation: private and public Lua regressions, level/zone recommendation cases, nearest-camp and active-route preservation, public locales and party sync, package and installed-file hashes. Live in-game rendering has not been rechecked for this release.

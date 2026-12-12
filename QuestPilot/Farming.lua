@@ -13,18 +13,50 @@ function F.Active()
 end
 
 function F.Band(card,s)
-    if not card.level or not U.Number(s.level) then return "unknown" end
+    if not U.Number(card.level) or not U.Number(s.level) then return "unknown" end
+    -- The author's starting level is guidance, not an equip/quest requirement.
+    -- Offer the next level explicitly; do not call a five-level-old grind current.
+    if card.level==s.level+1 then return "soon" end
     if card.level>s.level then return "later" end
-    if s.level-card.level<=5 then return "now" end
+    if s.level-card.level<=3 then return "now" end
     return "lower"
 end
 
+-- Compare only points on the player's actual zone map. Cross-map coordinates
+-- cannot establish proximity, and opening another world map is not movement.
+function F.LocalDestination(card,s)
+    local from=s and s.position
+    if not U.Location(from) then return end
+    local best,index,cost
+    for i,destination in ipairs(card.destinations or {}) do
+        local point=destination.point
+        if U.Location(point) and point.mapID==from.mapID then
+            local distance=Q.Navigation.Cost(from,point)
+            if not cost or distance<cost then best,index,cost=destination,i,distance end
+        end
+    end
+    return best,index,cost
+end
+
+function F.LocalityText(card,s)
+    if not U.Location(s and s.position) then return Q.Locale.Translate("Твоя зона неизвестна") end
+    if F.LocalDestination(card,s) then return Q.Locale.Translate("В твоей зоне") end
+    if #(card.destinations or {})>0 then return Q.Locale.Translate("Другая зона") end
+    return Q.Locale.Translate("Расположение не подтверждено")
+end
+
+function F.BandText(card,s)
+    return Q.Locale.Translate(({now="Подходит по рекомендации",soon="Можно попробовать на уровень раньше",
+        later="На будущее",lower="Проще, меньше опыта",unknown="Уровень не указан"})[F.Band(card,s)])
+end
+
 function F.List(s,query,all,category)
-    local out={}
+    local out,locality={},{}
     -- An explicit name search is a catalog lookup, not a level recommendation.
     local searching=type(query)=="string" and query:find("%S")~=nil
     for _,card in ipairs(Q.Locale.Catalog("FarmingData").cards) do
-        local appropriate=F.Band(card,s)=="now" and (not card.faction or card.faction==s.faction)
+        local band=F.Band(card,s)
+        local appropriate=(band=="now" or band=="soon") and (not card.faction or card.faction==s.faction)
         local names={}
         for _,entry in ipairs(card.creatures or {}) do
             names[#names+1]=entry.name.." "..(Q.FarmingEnglishNPCs[entry.id] or entry.englishName or "")
@@ -32,21 +64,32 @@ function F.List(s,query,all,category)
         if (all or searching or appropriate) and (not category or card.category==category)
             and (not query or query=="" or Q.DungeonBrowser.Search(card.title.." "..card.zone.." "..card.body.." "..card.note.." "..(card.searchAliases or "").." "..table.concat(names," "),query)) then
             out[#out+1]=card
+            local _,index,cost=F.LocalDestination(card,s)
+            locality[card]={rank=index and 0 or 1,cost=cost or math.huge}
         end
     end
-    local order={now=1,lower=2,later=3,unknown=4}
+    local order={now=1,soon=2,lower=3,later=4,unknown=5}
     table.sort(out,function(a,b)
         if searching then
             local directA=Q.DungeonBrowser.Search(a.title.." "..a.zone,query)
             local directB=Q.DungeonBrowser.Search(b.title.." "..b.zone,query)
             if directA~=directB then return directA end
         end
+        -- In recommendations every candidate is within -3/+1 author levels:
+        -- prefer staying in-zone before sending the player to another region.
+        if not all and not searching then
+            if locality[a].rank~=locality[b].rank then return locality[a].rank<locality[b].rank end
+            local gapA,gapB=math.abs(s.level-a.level),math.abs(s.level-b.level)
+            if gapA~=gapB then return gapA<gapB end
+        end
         local x,y=order[F.Band(a,s)],order[F.Band(b,s)]
         if x~=y then return x<y end
+        if locality[a].rank~=locality[b].rank then return locality[a].rank<locality[b].rank end
         if a.level~=b.level and a.level and b.level then
-            if x==3 then return a.level<b.level end
+            if F.Band(a,s)=="later" then return a.level<b.level end
             return a.level>b.level
         end
+        if locality[a].cost~=locality[b].cost then return locality[a].cost<locality[b].cost end
         return a.id<b.id
     end)
     return out
@@ -153,14 +196,13 @@ end
 
 function F.LevelText(card,s)
     local text=card.level and (Q.Locale.Translate("Рекомендация автора: ")..card.level.."+") or Q.Locale.Translate("Уровень фарма в гайде не указан")
-    local band=F.Band(card,s)
     local low,high
     for _,npc in ipairs(card.creatures or {}) do
         if U.Number(npc.minLevel) and U.Number(npc.maxLevel) then
             low=math.min(low or npc.minLevel,npc.minLevel);high=math.max(high or npc.maxLevel,npc.maxLevel)
         end
     end
-    return text..(band=="now" and Q.Locale.Translate(" · Твой уровень") or band=="later" and Q.Locale.Translate(" · На будущее") or band=="lower" and Q.Locale.Translate(" · Проще, меньше опыта") or "")
+    return text.." | "..F.BandText(card,s)
         ..(low and (Q.Locale.Translate("\nМобы по базе: ")..low.."–"..high..Q.Locale.Translate(". Учитывай разницу уровней и экипировку.")) or "")
 end
 
@@ -185,6 +227,10 @@ end
 
 function F.Details(card,s)
     local lines={"|cFFFFD260"..U.Text(card.title).."|r",U.Text(F.LevelText(card,s)),U.Text(Q.Locale.Translate(card.category).." · "..card.zone)}
+    lines[#lines+1]=U.Text(F.LocalityText(card,s))
+    if F.Band(card,s)=="soon" then
+        lines[#lines+1]=Q.Locale.Translate("Автор советует начать на один уровень позже. Это ориентир, а не запрет: сначала проверь одного противника. Класс и экипировка не гарантируют лёгкий бой.")
+    end
     local requirements=F.Requirements(card,s)
     if requirements~="" then lines[#lines+1]=Q.Locale.Translate("|cFFFFD260Условия|r\n")..U.Text(requirements) end
     if #(card.creatures or {})>0 then

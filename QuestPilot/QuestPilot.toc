@@ -3,7 +3,7 @@
 ## Notes: Adaptive quest, class and dungeon navigator for WoW Forever
 ## Notes-ruRU: Адаптивный навигатор заданий, классовых цепочек и подземелий
 ## Author: QuestPilot contributors
-## Version: 0.10.34-public
+## Version: 0.10.35-public
 ## SavedVariables: QuestPilotDB
 ## OptionalDeps: QuestieDB, ShortestPathForever, ForeverDungeonJournal
 Bootstrap.lua
