@@ -89,3 +89,78 @@ function M.Materials(row)
  end
  row.reagents=out;row.outputCount=U.ID(s.quantityMin) and s.quantityMin or 1;row.materialsPending=false
 end
+
+-- Ordinary vendor supplies, checked against QuestieDB 1.1.13 vendor membership.
+-- Do not infer this from vendor sell value: almost every reagent has one.
+local supplies={
+ [2320]=true,[2321]=true,[4291]=true,[8343]=true,[14341]=true, -- thread
+ [2324]=true,[2325]=true,[2604]=true,[2605]=true,[4340]=true,[4341]=true,[4342]=true,
+ [6260]=true,[6261]=true,[10290]=true, -- bleach and dyes
+ [4289]=true,[4399]=true,[4400]=true,[4470]=true,[11291]=true, -- salt, stocks, wood
+ [2880]=true,[3466]=true,[3857]=true,[3371]=true,[3372]=true,[8925]=true, -- flux, coal, vials
+}
+local function importName(name)
+ if not U.Safe(name) or type(name)~="string" or #name>250 or name:find('[%z\1-\31\127%^;"|]') then return end
+ name=name:match("^%s*(.-)%s*$")
+ return name~="" and name or nil
+end
+local function nativeName(id)
+ local api=_G.C_Item or {}
+ local name=U.Call(api.GetItemInfo or _G.GetItemInfo,id)
+ if name==nil then U.Call(api.RequestLoadItemDataByID,id) end
+ return importName(name)
+end
+local function ownedReagent(id)
+ local n=U.Call((_G.C_Item or {}).GetItemCount or _G.GetItemCount,id,true,false,true)
+ return U.Number(n) and n>=0 and n<=1000000000 and math.floor(n) or 0
+end
+local function searchTerm(name,count)
+ local a=_G.Auctionator
+ local api=type(a)=="table" and a.API and a.API.v1
+ if type(api)=="table" and type(api.ConvertToSearchString)=="function" and type(api.ConvertFromSearchString)=="function" then
+  local encoded=U.Call(api.ConvertToSearchString,"QuestPilot",{searchString=name,isExact=true,quantity=count,categoryKey=""})
+  if not U.Safe(encoded) or type(encoded)~="string" or #encoded>1000 or encoded:find("[%z\1-\31\127%^|]") then return end
+  local decoded=U.Call(api.ConvertFromSearchString,"QuestPilot",encoded)
+  if not U.Safe(decoded) or type(decoded)~="table" or decoded.searchString~=name or decoded.isExact~=true or decoded.quantity~=count then return end
+  return encoded
+ end
+ -- Auctionator 359 / 8.3+ batch format: exact name, 12 filter fields, quantity.
+ -- '#' is the provider's unspecified reagent tier. This is data, never Lua.
+ return table.concat({'"'..name..'"',"","","","","","","","","","","#","",tostring(count)},";")
+end
+
+-- Read-only preparation. No Auctionator list writes, AH searches or purchases.
+function M.Shopping(row,crafts,subtractOwned)
+ if not row or not row.merchantCraft or not U.ID(row.id) or not U.ID(row.spellID) then return nil,"selection" end
+ if not U.ID(crafts) or crafts>99 then return nil,"quantity" end
+ M.Materials(row)
+ if row.materialsPending then return nil,"materials" end
+ local result={market={},vendor={},covered=0,crafts=crafts}
+ local byID,ordered={},{}
+ for _,r in ipairs(row.reagents) do
+  if not byID[r.id] then byID[r.id]={id=r.id,count=0};ordered[#ordered+1]=byID[r.id] end
+  byID[r.id].count=byID[r.id].count+r.count*crafts
+  if byID[r.id].count>1000000 then return nil,"quantity" end
+ end
+ local pending=false
+ for _,r in ipairs(ordered) do
+  local have=subtractOwned and ownedReagent(r.id) or 0
+  r.required=r.count;r.owned=have;r.count=math.max(0,r.count-have)
+  if r.count>0 then
+   r.name=nativeName(r.id)
+   if not r.name then pending=true;r.name=T("Предмет #","Item #")..r.id end
+   local list=supplies[r.id] and result.vendor or result.market;list[#list+1]=r
+  else result.covered=result.covered+1 end
+ end
+ if pending then return result,"names" end
+ if #result.market==0 then return result,"empty" end
+ local name=nativeName(row.id) or importName(row.name) or (T("Предмет #","Item #")..row.id)
+ local parts={"QuestPilot: "..name.." x"..crafts}
+ for _,r in ipairs(result.market) do
+  local term=searchTerm(r.name,r.count)
+  if not term then return result,"format" end
+  parts[#parts+1]=term
+ end
+ result.import=table.concat(parts,"^")
+ return result,"ready"
+end

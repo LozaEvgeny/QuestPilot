@@ -61,3 +61,7 @@ The package builder creates a versioned archive and `dist/QuestPilot.zip`. Test 
 The separately written QuestPilot code is [MIT](LICENSE). The adapted public RestedXP route data in `QuestPilot/Data/OpenRoutes.lua` is **CC BY-NC-SA 4.0**, with attribution and the full license in `QuestPilot/licenses/`. It is not relicensed as MIT. See [NOTICE](NOTICE.md) and [route provenance](docs/OPEN_ROUTES.md).
 
 QuestPilot is not affiliated with or endorsed by Blizzard, RestedXP, or the authors of its optional dependencies.
+
+Crafting cards now offer **Buy reagents**: a quantity-aware Auctionator import string for 1–99 crafts, optional bag/bank subtraction, and separate vendor supplies. Copy with Ctrl+C, then Shopping > Import in Auctionator. No purchases or list changes happen automatically. From 0.10.37, `/reload` is sufficient.
+
+**Купить реагенты** в карточке крафта: строка для Auctionator с количествами, 1–99 изготовлений, учёт сумок/банка по желанию. Материалы торговца вынесены отдельно. Ctrl+C → Auctionator → Покупка → Импорт. С 0.10.37 достаточно `/reload`.

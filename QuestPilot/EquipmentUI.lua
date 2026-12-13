@@ -39,6 +39,7 @@ function V:Filters()
 end
 function V:Invalidate()
  self.entry=nil;self.selected=nil;self.offset=0
+ if self.shoppingFrame then self.shoppingFrame:Hide() end
  if self.detailScroll then self.detailScroll:SetVerticalScroll(0) end
  if self.preview then self.preview:Close() end
  leave();self:SyncTargetButton()
@@ -50,11 +51,100 @@ function V:Open(section)
 end
 function V:Task()
  if not self.frame or not self.frame:IsVisible() or Q.UI.tab~="equipment" or Q.UI.advanced
-  or Q.UI.settings and Q.UI.settings:IsShown() or Q.UI.exportFrame and Q.UI.exportFrame:IsShown() then return end
+  or Q.UI.settings and Q.UI.settings:IsShown() or Q.UI.exportFrame and Q.UI.exportFrame:IsShown()
+  or self.shoppingFrame and self.shoppingFrame:IsShown() then return end
  local e=self.entry
  if not e or not e.npc then return end
  return {id=e.id or e.spellID or e.key,action="waypoint",catalogKey=e.key,catalogCategory=self.categoryKey,
   catalogSection=self.section,title=e.name,location=e.npc.location}
+end
+function V:ShoppingRefresh()
+ local f=self.shoppingFrame
+ if not f or not f:IsShown() then return end
+ local row=self.entry
+ if not self.frame:IsVisible() or self.section~="craft" or not row or row.key~=f.entryKey then f:Hide();return end
+ local input=f.crafts:GetText()
+ local amount=type(input)=="string" and input:match("^%d+$") and tonumber(input) or nil
+ local result,status=Q.MerchantCraftCatalog.Shopping(row,amount,f.owned:GetChecked())
+ f.result=result;f.status=status;f.dirty=nil
+ local lines={}
+ local function list(title,entries)
+  if #entries==0 then return end
+  lines[#lines+1]=title
+  for _,r in ipairs(entries) do lines[#lines+1]=r.count.." × "..r.name end
+  lines[#lines+1]=""
+ end
+ if result then
+  list(T("На аукционе","Auction House"),result.market)
+  list(T("У торговца — не входят в строку","Vendor supplies — excluded from import"),result.vendor)
+  if result.covered>0 then lines[#lines+1]=T("Уже хватает реагентов: ","Reagents already covered: ")..result.covered end
+ end
+ local messages={
+  ready=T("Скопируй строку: Ctrl+A, Ctrl+C. В Auctionator открой «Покупка» → «Импорт» и вставь её.","Copy the string: Ctrl+A, Ctrl+C. In Auctionator open Shopping > Import and paste it."),
+  quantity=T("Укажи число изготовлений от 1 до 99.","Enter between 1 and 99 crafts."),
+  materials=T("Материалы ещё не загружены. Открой окно профессии и нажми «Обновить».","Materials have not loaded. Open the profession window and click Refresh."),
+  names=T("Загружаются названия реагентов. Строка появится, когда клиент вернёт все названия.","Loading reagent names. The string appears when the client supplies every name."),
+  empty=T("Для аукциона ничего не нужно. Проверь материалы от торговца выше.","Nothing needed from the Auction House. Check the vendor supplies above."),
+  format=T("Не удалось подтвердить формат Auctionator. Обнови Auctionator и попробуй снова.","Could not validate Auctionator's format. Update Auctionator and try again."),
+ }
+ f.instructions:SetText(messages[status] or T("Выбери рецепт заново.","Select the recipe again."))
+ f.summary:SetText(table.concat(lines,"\n"));f.summary:SetHeight(0)
+ f.summaryBody:SetHeight(math.max(160,f.summary:GetStringHeight()+8))
+ if status=="ready" then f.copy:Enable() else f.copy:Disable() end
+ local value=result and result.import or ""
+ if f.code:GetText()~=value then f.code:SetText(value) end
+end
+function V:OpenShopping()
+ if not self.entry or not self.entry.merchantCraft or self.section~="craft" then return end
+ if not self.shoppingFrame then
+  local f=CreateFrame("Frame","QuestPilotReagentShopping",UIParent);self.shoppingFrame=f
+  f:SetSize(650,485);f:SetPoint("CENTER");f:SetFrameStrata("FULLSCREEN_DIALOG");f:SetClampedToScreen(true)
+  f:EnableMouse(true);S.Panel(f);fill(f,.055,.045,.03)
+  label(f,18,-16,570,25,17):SetText(T("Реагенты для Auctionator","Reagents for Auctionator"))
+  button(f,"×",602,-12,30,function() f:Hide() end)
+  f.item=label(f,18,-47,610,32,12)
+  label(f,18,-87,160,20,12):SetText(T("Изготовлений:","Number of crafts:"))
+  f.crafts=CreateFrame("EditBox",nil,f,"InputBoxTemplate");place(f.crafts,183,-82,60,25)
+  f.crafts:SetAutoFocus(false);f.crafts:SetMaxLetters(2)
+  f.crafts:SetScript("OnTextChanged",function() if not f.setting then self:ShoppingRefresh() end end)
+  f.crafts:SetScript("OnEnterPressed",function(b) b:ClearFocus();self:ShoppingRefresh() end)
+  f.crafts:SetScript("OnEscapePressed",function() f:Hide() end)
+  f.owned=CreateFrame("CheckButton",nil,f,"UICheckButtonTemplate");place(f.owned,270,-82,24,24)
+  label(f,299,-87,330,22,12):SetText(T("Учесть мои реагенты: сумки и банк","Use my reagents: bags and bank"))
+  f.owned:SetScript("OnClick",function() self:ShoppingRefresh() end)
+  local scroll=CreateFrame("ScrollFrame",nil,f,"UIPanelScrollFrameTemplate");place(scroll,18,-119,585,170)
+  f.summaryBody=CreateFrame("Frame",nil,scroll);f.summaryBody:SetSize(580,170);scroll:SetScrollChild(f.summaryBody)
+  f.summary=label(f.summaryBody,0,0,577,0,12)
+  local codePanel=CreateFrame("Frame",nil,f);place(codePanel,18,-302,612,66);fill(codePanel,.015,.015,.015);S.Border(codePanel)
+  local codeScroll=CreateFrame("ScrollFrame",nil,codePanel,"UIPanelScrollFrameTemplate");place(codeScroll,8,-7,569,51)
+  f.code=CreateFrame("EditBox",nil,codeScroll);f.code:SetWidth(562);f.code:SetMultiLine(true);f.code:SetAutoFocus(false)
+  f.code:SetFontObject("ChatFontNormal");f.code:SetMaxLetters(0);codeScroll:SetScrollChild(f.code)
+  f.code:SetScript("OnEscapePressed",function() f:Hide() end)
+  f.code:SetScript("OnEnterPressed",function(b) b:ClearFocus() end)
+  f.code:SetScript("OnTextChanged",function(b,userInput)
+   if userInput then b:SetText(f.result and f.result.import or "") end
+  end)
+  f.instructions=label(f,18,-380,610,43,12)
+  f.copy=button(f,T("Выделить строку","Select string"),18,-439,194,function()
+   self:ShoppingRefresh();if f.status=="ready" then f.code:SetFocus();f.code:HighlightText() end
+  end)
+  button(f,T("Обновить","Refresh"),225,-439,194,function() self:ShoppingRefresh() end)
+  button(f,T("Закрыть","Close"),432,-439,198,function() f:Hide() end)
+  f:SetScript("OnHide",function() f.code:ClearFocus();f.crafts:ClearFocus();f.code:SetText("");f.result=nil;f.entryKey=nil;self:SyncTargetButton() end)
+  for _,event in ipairs({"GET_ITEM_INFO_RECEIVED","BAG_UPDATE_DELAYED","PLAYERBANKSLOTS_CHANGED","TRADE_SKILL_LIST_UPDATE"}) do f:RegisterEvent(event) end
+  f:SetScript("OnEvent",function() if f:IsShown() then f.dirty=true end end)
+  f:SetScript("OnUpdate",function(_,dt)
+   f.elapsed=(f.elapsed or 0)+dt;if f.elapsed<.35 then return end;f.elapsed=0
+   if f.dirty then self:ShoppingRefresh() end
+  end)
+  if _G.UISpecialFrames then table.insert(UISpecialFrames,"QuestPilotReagentShopping") end
+  f:Hide()
+ end
+ local f=self.shoppingFrame
+ self.preview:Close();leave();f.setting=true;f.crafts:SetText("1");f.owned:SetChecked(true)
+ f.entryKey=self.entry.key;f.item:SetText(E.Info(self.entry).name);f.setting=nil
+ f:Show();self:ShoppingRefresh();self:SyncTargetButton()
+ if f.status=="ready" then f.code:SetFocus();f.code:HighlightText() end
 end
 function V:TargetNPC()
  if U.Call(_G.UnitIsDeadOrGhost,"player") then return end
@@ -138,7 +228,8 @@ function V:Build()
   b:SetScript("OnEnter",function(row) tip(row,row.entry) end);b:SetScript("OnLeave",leave)
   b:SetScript("OnClick",function(row)
    if _G.IsModifiedClick and IsModifiedClick("CHATLINK") and row.info.link and _G.HandleModifiedItemClick then HandleModifiedItemClick(row.info.link);return end
-   self.preview:Close();self.detailScroll:SetVerticalScroll(0);self.selected=row.entry.key;self:Refresh()
+   self.preview:Close();if self.shoppingFrame then self.shoppingFrame:Hide() end
+   self.detailScroll:SetVerticalScroll(0);self.selected=row.entry.key;self:Refresh()
   end);self.itemRows[i]=b
  end
  button(f,"<",208,-435,38,function() self.offset=math.max(0,self.offset-5);self:Refresh() end)
@@ -164,11 +255,13 @@ function V:Build()
   local url=U.ID(row.id) and Q.Guide.WowheadURL("item",row.id) or U.ID(row.spellID) and Q.Guide.WowheadURL("spell",row.spellID)
   if url then Q.TravelUI:Copy(url,T("Предмет / источник","Item / source")) end
  end)
+ self.shopping=button(f,T("Купить реагенты","Buy reagents"),682,-435,160,function() self:OpenShopping() end)
+ self.shopping:Hide()
  self.note=label(f,12,-468,830,20,10)
  self.empty=label(f,218,-192,327,175,13)
  self.filterMenu=CreateFrame("Frame",nil,f);self.filterMenu:SetFrameLevel(f:GetFrameLevel()+30);self.filterMenu:EnableMouse(true)
  S.Panel(self.filterMenu);fill(self.filterMenu,.06,.05,.035);self.filterMenu:Hide()
- f:SetScript("OnHide",function() self.preview:Close();self.filterMenu:Hide();leave();self:SyncTargetButton() end)
+ f:SetScript("OnHide",function() self.preview:Close();self.filterMenu:Hide();if self.shoppingFrame then self.shoppingFrame:Hide() end;leave();self:SyncTargetButton() end)
  f:RegisterEvent("GET_ITEM_INFO_RECEIVED");f:RegisterEvent("BAG_UPDATE_DELAYED");f:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
  f:SetScript("OnEvent",function() if f:IsVisible() then self.dirty=true end end)
  f:SetScript("OnUpdate",function(_,dt)
@@ -186,10 +279,12 @@ function V:Details()
  if row and row.merchantCraft then Q.MerchantCraftCatalog.Materials(row) end
  for _,b in ipairs(self.reagentRows) do b:Hide() end
  local external=self.category and self.category.external
+ local shopping=row and row.merchantCraft==true or false
+ self.shopping:SetShown(shopping);place(self.link,568,-435,shopping and 108 or 274,26)
  local recipe=row and U.ID(row.recipeItemID)
  self.recipeButton:SetShown(recipe==true);place(self.detailText,0,recipe and -71 or -36,234,0)
  self.link:SetShown(external or row~=nil and (U.ID(row.id) or U.ID(row.spellID)))
- self.link:SetText(external and T("Открыть Dungeon Journal","Open Dungeon Journal") or T("Предмет / источник","Item / source"))
+ self.link:SetText(external and T("Открыть Dungeon Journal","Open Dungeon Journal") or shopping and T("Источник","Source") or T("Предмет / источник","Item / source"))
  if not row then self.detailTitle:Hide();self.detailText:SetText(external and self.category.description or T("Выбери предмет или рецепт слева.","Select an item or recipe on the left."));self.detailBody:SetHeight(264);return end
  local info=E.Info(row);self.detailTitle:SetText(info.name);self.detailTitle:Show()
  local lines={}
@@ -274,4 +369,5 @@ function V:Refresh()
  self.note:SetText(self.section=="craft" and T("За обязательства покупается рецепт, затем вещь изготавливается. Наведи на вещь или рецепт — увидишь характеристики и требования.","Favor buys the recipe; craft the item separately. Hover over the item or recipe for its stats and requirements.")
   or T("Данные Dungeon Journal · Наведи на предмет: характеристики · Shift-клик: ссылка в чат","Dungeon Journal data · Hover: item stats · Shift-click: chat link"))
  self:Details();self.preview:Refresh();self:SyncTargetButton()
+ if self.shoppingFrame and self.shoppingFrame:IsShown() then self:ShoppingRefresh() end
 end

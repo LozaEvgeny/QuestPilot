@@ -1,6 +1,6 @@
 local name, Q = ...
 Q.name = name or "QuestPilot"
-Q.version = "0.10.37-public"
+Q.version = "0.10.38-public"
 Q.schema = 1
 Q.errors = {}
 Q.packs = {}
