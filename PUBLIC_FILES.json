@@ -1,5 +1,5 @@
 {
-  "version": "0.10.38-public",
+  "version": "0.10.39-public",
   "files": {
     ".gitattributes": "2912bde390b249d49142ab0ba00f805c5a7a1f41128f9ca1c5e0efa72e9dc2ba",
     ".gitignore": "53c57dee06cfbdb52e6a9fd1f61b14e481ec2e775b6cd5d7190c77128d0794eb",
@@ -11,7 +11,7 @@
     "QuestPilot/Availability.lua": "3b69008a0a3c8011d9815ec4a5124a2f638b9ea8de393289e0dc75fc13196467",
     "QuestPilot/BestInSlotUI.lua": "e21e53fba489e0316a4650ccdacbb6848d1f320f8592db7c4c24ba6c3e5e83b4",
     "QuestPilot/BiSRewards.lua": "3aca9fbdb7a2a1a940444bb2dc8a0c0bda4e1158dffa861a7b4f4941b406337e",
-    "QuestPilot/Bootstrap.lua": "51bcebe1545a0219efc5697251196d10153b37929fcb0755fbd6aaa73083cbd5",
+    "QuestPilot/Bootstrap.lua": "98283ba06ccb7c2a69d4a89bcaa41e77f410393ce17f8704809bd143614f7ef8",
     "QuestPilot/Core.lua": "3db5680ae945df36d4f0b6b7a00de40b3b29a027686fd17531a30682cbe18324",
     "QuestPilot/CraftingCatalog.lua": "176efb3ad61a8e1294e3cd3267bd581e864d4df3b7febdeca25becb30458f4e1",
     "QuestPilot/Data/BestInSlot.lua": "31f90d408630eaf0890fdffb996df7c34485bd62055ebb3dae948c97fb28d299",
@@ -76,7 +76,7 @@
     "QuestPilot/PartySyncUI.lua": "d1ac0627e997e9a9f05b3f92d8b1aaf9a667c2e7b5712336eff6de1b6bf06541",
     "QuestPilot/PathBridge.lua": "b83c1b008650d741b4fb2f514cf902effa7fedc6cf59dde506d8cde880f0f5a5",
     "QuestPilot/Planner.lua": "752eb1c415c5556489480fca8715b2d2211834db38684314f279f389ff37aff7",
-    "QuestPilot/QuestPilot.toc": "848d454299fb6c638f9e057283de7ee0592fbffccf962643ab6c46120adaed6c",
+    "QuestPilot/QuestPilot.toc": "1a1678051e5a5554f4c4ae41f19ecccaac194435419d49af0ff9184baea682d2",
     "QuestPilot/Routes.lua": "8bccee8e16d733612b11a5f8ccd292bbd599edd2f71df5b45390b5594a7da7d0",
     "QuestPilot/State.lua": "ce3db48c52abc3dc57b8c9851d5e35b9fd1509463d5da64270281cf289b41124",
     "QuestPilot/TravelUI.lua": "ba0ca4604eb4c77fd1054d77195d70093e31779803da4d9301866e0a8fabe43d",
@@ -87,7 +87,7 @@
     "QuestPilot/licenses/RestedXP-NOTICE.txt": "ed6e266341203dbaa44376d407119afe428df3f9831303ceee126a2589cc2198",
     "QuestPilot/licenses/RestedXP.txt": "335aa7b0fc394dc4eb3c04237d431c8f8ede4ff4d6127b1f6aab63a88ff07b8c",
     "README.md": "9a1c9ef7676beb7e31505f3610ae307926d884aba48395a653bbfd0329e0d7d7",
-    "RELEASE_NOTES.md": "6a6415e9e6385197d8076489d9c8ee73ec7fbb7e760df56c9c266a3688107d64",
+    "RELEASE_NOTES.md": "0a9e864991bc6dcde9074572bdd78db000c59a45f4bff0ea11808dd0f3fccbf2",
     "data/english-content.json": "fa6ee594e2e8b7a6b7e1577df44be8c5bcee6de81d8c8a6444a1d9fd95aca112",
     "data/english-ui.json": "8e417283f997a2a4e93b92d290d6262fc5b2670087f0fb4258e27b037faefcf7",
     "data/farming-en-npcs.json": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
