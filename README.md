@@ -22,6 +22,7 @@ The tested client interface is **16001**. This is an early public build; in-game
 - Horde mage quest chains with rewards and item/spell tooltips; expanded paladin quests.
 - [Opt-in party quest guidance](docs/PARTY_SYNC.md) via the Together button, with each player's own progress.
 - Hyjal chains, equipment goals, and dungeon loot sources.
+- [Undercity reputation itinerary for Horde hunters, levels 29–60](docs/UNDERCITY_ROUTE.md), including Skyborne. Open `/qp undercity` for leveling, early-zone catch-up, optional group quests and cloth donations.
 - Equipment Catalog: raids, PvP and faction rewards from the optional ForeverDungeonJournal. The Crafting page focuses on equipment made from Merchant's Favor recipes, with vendor locations, recipe prices, materials and class/spec filters. It works without profession scans; the current client supplies materials when available. Open `/qp catalog` or `/qp craft`.
 - NPC model previews and click-to-target controls, with client combat restrictions.
 - Custom map waypoints and optional pathfinding integration.
@@ -36,6 +37,8 @@ Quest names and exact NPC targeting names follow the game client even when the i
 Скачай **QuestPilot.zip** по ссылке сверху, закрой игру и распакуй папку `QuestPilot` в `_forever_/Interface/AddOns/`. При обновлении замени только папку аддона; `WTF` и настройки персонажа сохраняются. Полностью перезапусти WoW и введи `/qp`.
 
 Для полной базы заданий и координат отдельно установи Forever-версию **QuestieDB**. Язык выбирается автоматически; вручную: `/qp language ru` или `/qp language en`, затем `/reload`.
+
+Маршрут охотника через репутацию Подгорода: `/qp undercity` → режим → «Начать маршрут Подгорода». Поддерживает небеснорождённых, сданные задания и предквесты. Для версии 0.10.40 полностью перезапусти клиент: добавлены новые модули.
 
 Вкладка «Каталог» содержит рейды, PvP и награды из установленного ForeverDungeonJournal. Раздел «Крафт» показывает экипировку по рецептам за торговые обязательства: цену рецепта, продавца, требования и материалы. Каталог доступен сразу; актуальные материалы запрашиваются у клиента. Команды: `/qp catalog`, `/qp craft`.
 

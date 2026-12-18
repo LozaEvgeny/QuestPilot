@@ -3,7 +3,7 @@
 ## Notes: Adaptive quest, class and dungeon navigator for WoW Forever
 ## Notes-ruRU: Адаптивный навигатор заданий, классовых цепочек и подземелий
 ## Author: QuestPilot contributors
-## Version: 0.10.39-public
+## Version: 0.10.40-public
 ## SavedVariables: QuestPilotDB
 ## OptionalDeps: QuestieDB, ShortestPathForever, ForeverDungeonJournal, Mastercraft
 Bootstrap.lua
@@ -25,6 +25,7 @@ Data/Generated.lua
 Data/Zephras.lua
 Data/OpenRoutes.lua
 Data/Handbook.lua
+Data/Undercity.lua
 Data/QuestNotes.lua
 Data/Paladin.lua
 Data/PaladinActions.lua
@@ -48,6 +49,7 @@ Journeys.lua
 PartySync.lua
 BiSRewards.lua
 Hyjal.lua
+Undercity.lua
 DungeonCircuit.lua
 DungeonBrowser.lua
 DungeonAtlas.lua

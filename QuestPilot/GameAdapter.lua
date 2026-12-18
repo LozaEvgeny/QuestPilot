@@ -291,13 +291,14 @@ function G:Snapshot(requestedQuestID)
         position=self:Position(),inInstance=inInstance,instanceType=instanceType,instanceID=instanceID,
         items={},spells={},reputations={},skills={},professions=self:Professions(),flights={},hearth=self:Hearth()}
     snapshot.reputations[576]=self:Reputation(576)
+    snapshot.reputations[68]=self:Reputation(68)
     snapshot.rewardItems={}
     if Q.DungeonBiS then Q.DungeonBiS.ReadInventory(snapshot) end
     for id in pairs(Q.Locale.Catalog("BiSRewardData") or {}) do
         local count=U.Call(_G.C_Item and C_Item.GetItemCount or _G.GetItemCount,id,true,false,false)
         if U.Number(count) and count>=0 then snapshot.rewardItems[id]=count end
     end
-    for _,id in ipairs({21377,21383}) do
+    for _,id in ipairs({21377,21383,2592,4306,4338,14047,12565}) do
         local n=U.Call(_G.C_Item and C_Item.GetItemCount or _G.GetItemCount,id,false,false,false)
         if U.Number(n) and n>=0 then snapshot.items[id]=n end
     end
@@ -443,6 +444,10 @@ function G:Enrich(snapshot,knowledge,ids,yieldFn)
         end
         local f=knowledge:Get(id)
         if f then
+            for i,item in ipairs(f.starters and f.starters[3] or {}) do
+                if i>8 then break end
+                if U.ID(item) then snapshot.items[item]=U.Call(_G.C_Item and C_Item.GetItemCount or _G.GetItemCount,item,false,false,false) end
+            end
             for _,list in ipairs({f.preAll or {},f.preAny or {},f.exclusive or {}}) do
                 for _,qid in ipairs(list) do qid=math.abs(qid); completed(qid); add(qid) end
             end

@@ -13,14 +13,16 @@ function H.IDs()
     for _,camp in ipairs(Q.HandbookData.timbermaw.camps) do
         ids[#ids+1]=camp.quest.id;ids[#ids+1]=camp.repeatQuest.id
     end
+    for _,id in ipairs(Q.Undercity.IDs(Q.knowledge)) do ids[#ids+1]=id end
     return ids
 end
 
 function H.ValidGuide(id)
-    return id=="sleeping_bag" or id=="gnomeregan_teleport" or id=="timbermaw"
+    return id=="sleeping_bag" or id=="gnomeregan_teleport" or id=="timbermaw" or id=="undercity"
 end
 
 function H.GuideName(id)
+    if id=="undercity" then return H.Text("Охотник: Подгород 29–60","Hunter: Undercity 29–60") end
     if id=="timbermaw" then return H.Text("Древобрюхи: репутация","Timbermaw reputation") end
     if id=="gnomeregan_teleport" then return H.Text("Гномреган: телепорт","Gnomeregan teleporter") end
     return H.Text("Спальный мешок","Sleeping bag")
@@ -150,6 +152,7 @@ function H.Sequence(s)
 end
 
 function H.Progress(s,guideID,route)
+    if guideID=="undercity" then return Q.Undercity.Current(s,route) end
     if guideID=="timbermaw" then return H.TimbermawProgress(s,route) end
     if guideID=="gnomeregan_teleport" then return H.TeleportProgress(s) end
     local seq=H.Sequence(s)
@@ -181,6 +184,7 @@ end
 -- or from the currently selected unit. The displayed step must still be current.
 function H.NPC(task,knowledge,snapshot)
     if not task or not H.ValidGuide(task.guideID) or not snapshot then return end
+    if task.guideID=="undercity" then return Q.Undercity.NPC(task,knowledge,snapshot) end
     local p=H.Progress(snapshot,task.guideID,not task.guidePreview)
     if p.status~="next" or task.id~=p.step.id or task.guideIndex~=p.index or task.guideAction~=p.action then return end
     if task.guideID=="timbermaw" and task.guideSignature~=p.signature then return end
@@ -195,6 +199,7 @@ end
 function H.Target(guideID,preview)
     guideID=guideID or Q.state and Q.state.char.activeGuide
     if not H.ValidGuide(guideID) or not Q.snapshot then return end
+    if guideID=="undercity" then return Q.Undercity.Target(preview) end
     local p=H.Progress(Q.snapshot,guideID,not preview and Q.state and Q.state.char.activeGuide==guideID)
     if p.status~="next" then return end
     if guideID=="timbermaw" then
@@ -225,6 +230,7 @@ function H.Start(guideID)
         Q.state.char.timbermawActiveCamp=Q.state.char.timbermawCamp
         Q.state.char.timbermawActiveGoal=Q.state.char.timbermawGoal
     end
+    if guideID=="undercity" then Q.state.char.undercityActiveMode=Q.Undercity.Mode(false) end
     Q.Activity:Activate("leveling")
     Q.state.char.waypoint=nil;Q.state.char.waypointReturn=nil; Q.state.char.activeGuide=guideID
     Q.state.char.journey=nil; Q.journeyPlan=nil
@@ -243,6 +249,7 @@ function H.Reconcile(s)
     if selected and H.ValidGuide(selected.guideID) then
         local progress=H.Progress(s,selected.guideID,not selected.guidePreview)
         if progress.status~="next" or selected.guideIndex~=progress.index or selected.guideAction~=progress.action
+            or selected.guideID=="undercity" and (selected.id~=progress.step.id or selected.guideSignature~=Q.Undercity.Signature(progress))
             or selected.guideID=="timbermaw" and selected.guideSignature~=progress.signature then
             Q.Map.selected=nil -- A preview of a previous stage must not remain a live destination pin.
         end

@@ -206,7 +206,8 @@ function Q:RefreshHyjalOffers()
         snapshot.dialogOffers=self.game:DialogOffers();self.snapshot=snapshot
     end
     local intent=self.state and self.state.char.journey
-    if intent and intent.kind=="hyjal" or self.HyjalUI and self.HyjalUI:Visible()
+    if self.state and self.state.char.activeGuide=="undercity"
+        or intent and intent.kind=="hyjal" or self.HyjalUI and self.HyjalUI:Visible()
         and self.HyjalUI.frame and self.HyjalUI.frame:IsVisible() then
         self:RequestPlan("hyjal-offers")
     end
@@ -326,6 +327,8 @@ if _G.CreateFrame then
             if U.ID(id) then Q.HintUI:Open(id) end
             return
         elseif verb=="hyjal" then Q.HyjalUI:Open(); return
+        elseif verb=="undercity" then
+            Q.HandbookUI:Open("chains");Q.HandbookUI.chain="undercity";Q.HandbookUI:Refresh();return
         elseif verb=="bag" then Q.HandbookUI:Open("chains"); return
         elseif verb=="professions" then Q.HandbookUI:Open("professions"); return end
         command=command:lower()

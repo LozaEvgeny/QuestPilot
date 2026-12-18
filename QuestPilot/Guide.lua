@@ -170,6 +170,12 @@ function G.PreviewNPCs(task,knowledge,snapshot,p)
         if task.guideID=="timbermaw" and task.guideAction=="objective" then
             npc.role=Q.Handbook.Text("Убивай и обыскивай — репутация Древобрюхов","Kill and loot — Timbermaw reputation")
         end
+        if task.guideID=="undercity" and task.guideAction=="objective" then
+            npc.role=Q.Handbook.Text("Цель незавершённого этапа задания","Target of the unfinished quest step")
+        end
+        if task.guideID=="undercity" and task.undercityItemStage=="drop" then
+            npc.role=Q.Handbook.Text("Источник предмета начала задания — убей и обыщи","Quest-starting item source — kill and loot")
+        end
         return {npc}
     end
     local out,seen={},{}
@@ -304,7 +310,7 @@ function G.PreviewDestination(task,npcID,knowledge,snapshot,p,preferred,kind)
         return {id=task.id,action=task.action,title=chosen.name,location=U.Copy(point),confidence="published",previewNPC=npcID,
             catalogKey=task.catalogKey,catalogCategory=task.catalogCategory,catalogSection=task.catalogSection}
     end
-    if task.guideID then
+    if task.guideID and task.guideID~="undercity" then
         local current=Q.Handbook.Target(task.guideID,task.guidePreview)
         if not current then return nil,"stale" end
         local result=U.Copy(current);result.title=chosen.name;result.previewNPC=npcID
@@ -336,9 +342,13 @@ function G.PreviewDestination(task,npcID,knowledge,snapshot,p,preferred,kind)
         end
     end
     if not best then return nil,"location" end
-    return {id=task.id,action=task.action,title=chosen.name,location=U.Copy(best),confidence=best.confidence or "transferred",
+    local result={id=task.id,action=task.action,title=chosen.name,location=U.Copy(best),confidence=best.confidence or "transferred",
         previewNPC=kind=="Npc" and npcID or nil,previewObject=kind=="Object" and npcID or nil,
         catalogKey=task.catalogKey,catalogCategory=task.catalogCategory,catalogSection=task.catalogSection}
+    if task.guideID=="undercity" then
+        for _,key in ipairs({"guideID","guideIndex","guideAction","guideSignature","guidePreview"}) do result[key]=task[key] end
+    end
+    return result
 end
 
 function G.RefreshPreviewDestination(preview,current,knowledge,snapshot,p)
@@ -351,7 +361,7 @@ function G.RefreshPreviewDestination(preview,current,knowledge,snapshot,p)
     if preview and preview.guideID then
         current=Q.Handbook.Target(preview.guideID,preview.guidePreview)
         if not current or preview.guideIndex~=current.guideIndex or preview.guideAction~=current.guideAction then return end
-        if preview.guideID=="timbermaw" and preview.guideSignature~=current.guideSignature then return end
+        if (preview.guideID=="timbermaw" or preview.guideID=="undercity") and preview.guideSignature~=current.guideSignature then return end
     end
     if not current or not preview or preview.id~=current.id or preview.action~=current.action
         or not U.ID(preview.previewNPC or preview.previewObject) or not U.Location(preview.location) then return end
@@ -482,6 +492,12 @@ end
 
 function G.Step(task,snapshot,knowledge,p)
     if not task then return {title=Q.L.noPlan,instruction=Q.L.chooseGoal,objectives={},destination="",why=""} end
+    if task.guideID=="undercity" then
+        local current=U.Copy(task);current.guideID=nil
+        local out=G.Step(current,snapshot,knowledge,p)
+        if task.instruction then out.instruction=task.instruction end
+        out.why=task.repStatus;return out
+    end
     if task.farmID and Q.Farming then return Q.Farming.Step(task,snapshot) end
     if task.dungeonEntry or task.dungeonChecklist then
         return {title=task.title,instruction=task.instruction,objectives={},why="",

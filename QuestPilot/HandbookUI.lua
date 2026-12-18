@@ -21,14 +21,18 @@ function B:Build(parent)
     self.heading=text(f,"GameFontNormalLarge",308,-8,424,34)
     self.preview=Q.CreaturePreview:NewHandbook(self,f)
     self.cards={}
-    for i=1,5 do
-        local b=button(f,"",12,-49-(i-1)*42,234,function()
+    for i=1,6 do
+        local b=button(f,"",12,-49-(i-1)*36,234,function()
             self.profession=i; self.trainer=1; self:Refresh()
         end)
         self.cards[i]=b
     end
     self.note=text(f,"GameFontHighlightSmall",12,-222,229,190)
     self.camp=button(f,"",12,-430,234,function()
+        if self.chain=="undercity" then
+            Q.state.char.undercityMode=Q.Undercity.Mode(false)%#Q.UndercityData.modes+1
+            self:Refresh();return
+        end
         local ci=Q.Handbook.TimbermawOptions(Q.snapshot)
         Q.state.char.timbermawCamp=ci%#Q.HandbookData.timbermaw.camps+1
         self:Refresh();Q:RequestPlan("timbermaw-camp")
@@ -63,8 +67,14 @@ function B:Build(parent)
     self.prev=button(f,"<",266,-430,44,function() self:CycleTrainer(-1) end)
     self.next=button(f,">",315,-430,44,function() self:CycleTrainer(1) end)
     self.trainerLabel=text(f,"GameFontHighlightSmall",365,-435,245,26)
+    self.ucDefer=button(f,T("Отложить текущее задание","Defer current quest"),266,-430,344,function()
+        local task=Q.Handbook.Target("undercity",true)
+        if task then Q:Change("defer",task.id,"manual");self:Refresh() end
+    end)
+    self.ucDefer:Hide()
     self.source=button(f,Q.L.details,625,-430,199,function()
         local source=Q.UI.tab=="chains" and (self.chain=="timbermaw" and Q.HandbookData.timbermaw
+            or self.chain=="undercity" and Q.UndercityData
             or self.chain=="gnomeregan_teleport" and Q.HandbookData.gnomeregan or Q.HandbookData.bag) or Q.HandbookData.professions[self.profession]
         Q.UI:Export(Q.Handbook.SourceLabel(source) .. "\n\n" .. source.source,Q.L.details)
     end)
@@ -291,6 +301,58 @@ function B:Timbermaw()
     return lines
 end
 
+function B:Undercity()
+    local R,s=Q.Undercity,Q.snapshot
+    local progress=R.Current(s,false)
+    local mode=Q.UndercityData.modes[progress.mode]
+    self.heading:SetText(T("Охотник: Подгород 29–60","Hunter: Undercity 29–60"))
+    self.icon:SetTexture("Interface\\Icons\\Ability_Mount_Undeadhorse")
+    self.note:SetText(T("Сначала задания по уровню; затем добор ранних зон.\n\nРежим ниже меняет просмотр. «Начать маршрут» включает выбранный режим.",
+        "Level-appropriate quests first, then early-zone catch-up.\n\nThe mode below changes the preview. Start route activates it."))
+    local lines={"|cFFFFCF55"..T(mode.ru,mode.en).."|r",R.Status(progress)}
+    local messages={faction=T("Маршрут предназначен для Орды.","This route is for the Horde."),
+        class=T("Маршрут рассчитан на охотника.","This route is designed for hunters."),
+        level=T("Начало с 29-го уровня.","Starts at level 29."),
+        provider=T("Для заданий, NPC и координат включи QuestieDB и перезапусти клиент.","Enable QuestieDB and restart the client for quests, NPCs and coordinates."),
+        instance=T("Продолжи после выхода из подземелья. Для групповых заданий выбери отдельный режим.","Resume outside the instance. Use the separate mode for group quests."),
+        done=T("Превознесение достигнуто. Можно переходить к покупке скакуна нежити.","Exalted reached. You can proceed to obtain an undead mount."),
+        clothLevel=T("Следующее пожертвование требует уровня ","The next donation requires level ")..tostring(progress.cloth and progress.cloth.min or 50)..".",
+        blocked=T("Пожертвование пока недоступно: проверь предыдущее, исключения и историю заданий.","Donation is unavailable: check earlier donations, exclusions and quest history."),
+        missing=T("Точная точка NPC не найдена в базе. Не ставлю приблизительную метку.","The NPC's exact location is missing from the database."),
+        waiting=T("Доступных заданий выбранного режима сейчас нет. Проверь журнал, отложенные задания и историю сдач; набери уровни обычными заданиями Орды или переключись на добор.",
+            "No quests in this mode are available now. Check your log, deferred quests and completion history; level through other Horde quests or switch to catch-up.")}
+    if progress.status=="next" then
+        lines[#lines+1]="|cFFFFCF55"..T("Сейчас: ","Now: ")..(Q.L[progress.action] or progress.action).." — "..U.Text(progress.task.title).."|r"
+        if progress.chapter then lines[#lines+1]=T(progress.chapter.ruHint,progress.chapter.enHint) end
+        local task=R.Target(true)
+        local detail=task and Q.Guide.Step(task,s,Q.knowledge,Q.state.char.preferences)
+        if detail and detail.instruction then lines[#lines+1]=detail.instruction end
+        if detail and detail.destination then lines[#lines+1]=detail.destination end
+    else lines[#lines+1]=messages[progress.status] or messages.waiting end
+    if progress.mode~=4 then
+        lines[#lines+1]=T("Сдано в выбранном маршруте: ","Completed in this route: ")..progress.completed.." / "..progress.total
+        if progress.nextLevel then lines[#lines+1]=T("Ближайшая рекомендуемая веха: уровень ","Next recommended milestone: level ")..progress.nextLevel.."." end
+        lines[#lines+1]="|cFFFFCF55"..T("Куда ведёт маршрут","Route overview").."|r"
+        for _,chapter in ipairs(Q.UndercityData.chapters) do
+            if progress.mode==3 and chapter.group or progress.mode==2 and chapter.early or progress.mode==1 and not chapter.group then
+                lines[#lines+1]=chapter.min.."+: "..T(chapter.ru,chapter.en)
+            end
+        end
+        lines[#lines+1]=T("Серые задания сохраняют полную репутацию. Дополнительный опыт между цепочками набирай в подходящих зонах Орды. Групповые задания включаются отдельно. Сданные задания и недоступные предквесты не предлагаются повторно.",
+            "Grey quests retain full reputation. Fill leveling gaps with suitable Horde zones. Group quests use a separate mode. Completed quests and unavailable prerequisites are not offered again.")
+    else
+        lines[#lines+1]=T("Разовые пожертвования: 60 шерсти → 60 шёлка → 60 магической ткани → 60 рунической ткани. Затем по 20 рунической за 50 репутации с 50-го уровня. «Дипломат» 5/5 повышает награду до 55.",
+            "Initial donations: 60 Wool → 60 Silk → 60 Mageweave → 60 Runecloth. Then 20 Runecloth for 50 reputation from level 50. Diplomat 5/5 raises this to 55.")
+        if progress.remainingRep then lines[#lines+1]=T("С «Дипломатом» 5/5: ","With Diplomat 5/5: ")..math.ceil(progress.remainingRep/55)*20
+            ..T(" ткани до вычета будущих наград. Это расчёт, а не список для немедленной покупки."," Runecloth before future rewards. This is a calculation, not an immediate shopping list.") end
+    end
+    self.go:SetShown(progress.status=="next");self.go:SetText(T("Начать маршрут Подгорода","Start Undercity route"))
+    self.camp:Show();self.camp:SetText(T("Режим: ","Mode: ")..T(mode.ru,mode.en))
+    self.prev:Hide();self.next:Hide();self.trainerLabel:SetText("")
+    self.ucDefer:SetShown(progress.status=="next")
+    return lines
+end
+
 function B:Chains()
     if not Q.Handbook.ValidGuide(self.chain) or self.chain=="gnomeregan_teleport" and Q.snapshot.faction~="Horde" then self.chain="sleeping_bag" end
     self.cards[1]:SetText((self.chain=="sleeping_bag" and "> " or "") .. T("Спальный мешок - с 14 ур.","Sleeping bag - level 14+"))
@@ -305,6 +367,10 @@ function B:Chains()
     self.cards[4]:SetScript("OnClick",function() self.chain="timbermaw";self:Refresh() end)
     self.cards[5]:Show();self.cards[5]:SetText(Q.Locale.Translate("Хиджал: квесты и цепочки"))
     self.cards[5]:SetScript("OnClick",function() Q.HyjalUI:Open() end)
+    self.cards[6]:SetShown(Q.snapshot.faction=="Horde" and Q.snapshot.classID==3)
+    self.cards[6]:SetText((self.chain=="undercity" and "> " or "")..T("Охотник: Подгород 29–60","Hunter: Undercity 29–60"))
+    self.cards[6]:SetScript("OnClick",function() self.chain="undercity";self:Refresh() end)
+    if self.chain=="undercity" then return self:Undercity() end
     if self.chain=="timbermaw" then return self:Timbermaw() end
     return self.chain=="gnomeregan_teleport" and self:Teleport() or self:Bag()
 end
@@ -361,7 +427,7 @@ function B:Refresh()
     local page=Q.UI.tab .. ":" .. (Q.UI.tab=="chains" and self.chain or self.profession)
     if self.page~=page then U.Call(self.scroll.SetVerticalScroll,self.scroll,0); self.page=page end
     self.cards[1]:Show()
-    self.camp:Hide();self.repMap:Hide()
+    self.camp:Hide();self.repMap:Hide();self.ucDefer:Hide()
     self.note:ClearAllPoints();self.note:SetPoint("TOPLEFT",12,Q.UI.tab=="chains" and -264 or -180)
     self.note:SetSize(229,Q.UI.tab=="chains" and 150 or 230)
     local lines=Q.UI.tab=="chains" and self:Chains() or self:Profession()
