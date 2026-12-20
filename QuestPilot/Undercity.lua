@@ -7,6 +7,29 @@ function R.Mode(active)
     local value=active and c.undercityActiveMode or c.undercityMode
     return U.ID(value) and Q.UndercityData.modes[value] and value or 1
 end
+function R.FilterEnabled()
+    return not (Q.state and Q.state.char and Q.state.char.undercityXPFilter==false)
+end
+function R.InMode(chapter,mode)
+    return mode==3 and chapter.group or mode==2 and chapter.early or mode==1 and not chapter.group
+end
+function R.QuestLevel(f,log)
+    local level=log and log.level or f and f.level
+    return U.ID(level) and level or nil
+end
+function R.LowLevel(f,log,s)
+    local level=R.QuestLevel(f,log)
+    -- A level-based recommendation, not a prediction of server XP rewards.
+    -- Unknown/scaling levels are not silently classified as low-level quests.
+    return level and level<s.level-5 or false
+end
+local function compatible(f,s)
+    return f and (not f.classMask or U.MaskMatches(f.classMask,3)==true)
+        and (not f.raceMask or U.RaceMatches(f.raceMask,s.raceID)==true)
+end
+local function recommended(entry,f)
+    return math.max(entry.chapter.min,f and f.minLevel or 1,(f and f.level or 1)-2)
+end
 function R.Catalog(k)
     if R.provider==k and R.revision==(k and k.revision) and R.entries then return R.entries end
     local entries,seen={},{}
@@ -42,6 +65,76 @@ function R.Availability(id,f,s,p)
     return Q.Availability.Evaluate(id,f,s,p)
 end
 local function allowed(status) return status=="active" or status=="ready" or status=="available" or status=="candidate" end
+function R.NeededPrerequisites(s,k,p,mode)
+    local needed,entries,path,calls={},{},{},0
+    for _,entry in ipairs(R.Catalog(k)) do entries[entry.id]=entry end
+    local function merge(into,from) for id in pairs(from) do into[id]=true end end
+    -- Build each candidate chain transactionally: a blocked required branch
+    -- must not leak its other, otherwise useless, low-level prerequisites.
+    local function collect(id,activeRequired,depth)
+        if not U.ID(id) then return {} end
+        local log=s.quests[id]
+        if activeRequired and log and not log.failed then return {} end
+        if s.completed[id] then return not activeRequired and {} or nil end
+        calls=calls+1
+        if path[id] or depth>24 or calls>500 or p.excluded[id] or (p.deferred or {})[id] then return end
+        local f=k:Get(id);local entry=entries[id]
+        if not f or not entry or not compatible(f,s) and not log or log and log.failed then return end
+        if not log and (f.repeatable or s.level<recommended(entry,f)) then return end
+        local status=R.Availability(id,f,s,p)
+        if not allowed(status.status) then
+            if status.status~="blocked" and status.status~="unknown" then return end
+            for _,reason in ipairs(status.reasons or {}) do
+                if not ({prerequisite=true,alternatives=true,parent=true,historyUnknown=true})[reason.code] then return end
+            end
+        end
+        local result={[id]=true}
+        if log then return result end -- Already accepted: acquisition is done.
+        path[id]=true
+        local function finish(value) path[id]=nil;return value end
+        for _,pre in ipairs(f.preAll or {}) do
+            local branch=collect(math.abs(pre),pre<0,depth+1)
+            if not branch then return finish(nil) end
+            merge(result,branch)
+        end
+        local alternatives=f.preAny or {}
+        if #alternatives>0 then
+            local branch
+            -- Prefer a satisfied alternative before considering any new work.
+            for _,pre in ipairs(alternatives) do
+                if pre<0 and s.quests[-pre] and not s.quests[-pre].failed or pre>0 and s.completed[pre] then branch={};break end
+            end
+            if not branch then
+                for _,pre in ipairs(alternatives) do
+                    branch=collect(math.abs(pre),pre<0,depth+1)
+                    if branch then break end
+                end
+            end
+            if not branch then return finish(nil) end
+            merge(result,branch)
+        end
+        local parent=collect(f.parent,true,depth+1)
+        if not parent then return finish(nil) end
+        merge(result,parent)
+        if f.startsWith and not (s.completed[f.startsWith] or s.quests[f.startsWith] and not s.quests[f.startsWith].failed) then
+            local start=collect(f.startsWith,true,depth+1)
+            if not start then return finish(nil) end
+            merge(result,start)
+        end
+        return finish(result)
+    end
+    for _,entry in ipairs(R.Catalog(k)) do
+        local id=entry.id;local f=k:Get(id);local log=s.quests[id]
+        if R.InMode(entry.chapter,mode) and compatible(f,s) and not f.repeatable
+            and not (s.completed[id] and not log) and not p.excluded[id] and not (log and log.failed)
+            and (log or s.level>=recommended(entry,f)) and not R.LowLevel(f,log,s) then
+            calls=0
+            local branch=collect(id,false,0)
+            if branch then merge(needed,branch) end
+        end
+    end
+    return needed
+end
 function R.ItemStart(task,k,s)
     local f=task and k:Get(task.id);local group=f and f.starters
     if not task or task.action~="accept" or s.quests[task.id] or not group or #(group[1] or {})>0
@@ -108,7 +201,8 @@ function R.AdjustSaber(task,k,s)
     end
 end
 function R.Progress(s,k,p,mode)
-    local out={status="waiting",mode=mode,completed=0,total=0,available=0,missing=0,remainingRep=nil}
+    local out={status="waiting",mode=mode,completed=0,total=0,available=0,missing=0,remainingRep=nil,
+        xpFilter=R.FilterEnabled() and mode~=4,filtered=0}
     local rep=(s.reputations or {})[68]
     if U.Number(rep) then out.rep=rep;out.remainingRep=math.max(0,42000-rep) end
     if s.faction~="Horde" then out.status="faction";return out end
@@ -137,20 +231,21 @@ function R.Progress(s,k,p,mode)
         return out
     end
     local best,bestScore
+    local needed=out.xpFilter and R.NeededPrerequisites(s,k,p,mode) or {}
     for _,entry in ipairs(R.Catalog(k)) do
         local chapter=entry.chapter
-        local include=mode==3 and chapter.group or mode==2 and chapter.early or mode==1 and not chapter.group
+        local include=R.InMode(chapter,mode) or needed[entry.id]
         if include then
             local f=k:Get(entry.id);local log=s.quests[entry.id]
-            local compatible=f and (not f.classMask or U.MaskMatches(f.classMask,3)==true)
-                and (not f.raceMask or U.RaceMatches(f.raceMask,s.raceID)==true)
-            if compatible or log then
+            if compatible(f,s) or log then
                 out.total=out.total+1
                 if s.completed[entry.id] and not log then out.completed=out.completed+1
                 elseif not (f and f.repeatable) and not p.excluded[entry.id] then
-                    local level=math.max(chapter.min,f and f.minLevel or 1,(f and f.level or 1)-2)
+                    local level=recommended(entry,f)
                     local status=R.Availability(entry.id,f,s,p)
-                    if (not log or not log.failed) and (log or s.level>=level) and allowed(status.status) then
+                    if out.xpFilter and R.LowLevel(f,log,s) and not needed[entry.id] and not (log and log.ready) then
+                        out.filtered=out.filtered+1
+                    elseif (not log or not log.failed) and (log or s.level>=level) and allowed(status.status) then
                         out.available=out.available+1
                         local action=log and (log.ready and "turnin" or "objective") or "accept"
                         local points,ambiguous=Q.Dungeons:Locations(entry.id,action,k,s,p)
@@ -174,6 +269,11 @@ function R.Progress(s,k,p,mode)
     out.status="next";out.index=entry.index;out.step={id=entry.id};out.action=best.action;out.point=best.point;out.chapter=entry.chapter
     out.task={id=entry.id,action=best.action,title=k:Name(entry.id,s),location=best.point,journey=true,
         confidence=best.point and best.point.confidence,source=best.point and best.point.source}
+    if out.xpFilter and R.LowLevel(best.f,best.log,s) then
+        out.task.undercityXPNote=best.log and best.log.ready
+            and T("Задание уже выполнено: осталось забрать награду.","Already completed: collect the reward.")
+            or T("Низкоуровневый предквест: нужен для доступной цепочки по твоему уровню.","Low-level prerequisite: needed for a level-appropriate chain you can start now.")
+    end
     Q.Dungeons:AdjustTask(out.task,k,s)
     if best.action=="objective" then
         out.task.instruction=Q.Dungeons:Instruction(entry.id,best.action,s)
@@ -197,7 +297,7 @@ function R.Status(progress)
 end
 function R.Signature(progress)
     local task=progress.task
-    return task and table.concat({progress.mode,task.id,task.action,task.undercityStage or "",task.undercityItemStage or "",
+    return task and table.concat({progress.mode,progress.xpFilter and "level" or "all",task.id,task.action,task.undercityStage or "",task.undercityItemStage or "",
         task.location and task.location.entityID or ""},":")
 end
 function R.Target(preview)

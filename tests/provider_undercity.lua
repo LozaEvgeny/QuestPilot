@@ -28,6 +28,25 @@ local first=Q.Undercity.Target(true);assert(first.id==527 and first.action=="acc
 local actor=Q.Guide.ActionNPC(first,k,s,Q.state.char.preferences)
 assert(actor and actor.id==2215,"Initial giver must be Darthalia")
 assert(Q.Guide.PreviewNPCs(first,k,s,Q.state.char.preferences)[1].id==actor.id)
+-- At level 33, early grey quests must not become an XP fallback; required
+-- introductions and completed turn-ins are the only known-low-level exceptions.
+do
+    s.level=33
+    for mode=1,3 do
+        local progress=Q.Undercity.Progress(s,k,Q.state.char.preferences,mode)
+        local task=progress.task
+        if task and Q.Undercity.LowLevel(k:Get(task.id),s.quests[task.id],s) then
+            assert(task.undercityXPNote,"Unexplained low-level XP task "..task.id)
+        end
+    end
+    Q.state.char.undercityMode=2
+    local progress=Q.Undercity.Current(s,false)
+    assert(progress.filtered>0,"Early-zone XP filter hid nothing")
+    assert(not progress.task,"Early-zone catch-up still offers grey quests at level 33")
+    Q.state.char.undercityXPFilter=false
+    assert(Q.Undercity.Target(true),"Reputation catch-up cannot be restored")
+    Q.state.char.undercityXPFilter=nil;Q.state.char.undercityMode=1;s.level=29
+end
 -- Turning in the first chain stage must unlock the continuation instead of repeating it.
 s.completed[527]=true;s.quests[528]={title=k:Name(528,s),ready=true,objectives={}}
 assert(Q.Undercity.Target(true).id==528)

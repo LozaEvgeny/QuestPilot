@@ -72,6 +72,12 @@ function B:Build(parent)
         if task then Q:Change("defer",task.id,"manual");self:Refresh() end
     end)
     self.ucDefer:Hide()
+    self.ucXP=button(f,"",12,-391,234,function()
+        Q.state.char.undercityXPFilter=not Q.Undercity.FilterEnabled()
+        Q.Handbook.Reconcile(Q.snapshot)
+        self:Refresh();Q:RequestPlan("undercity-xp-filter")
+    end)
+    self.ucXP:Hide()
     self.source=button(f,Q.L.details,625,-430,199,function()
         local source=Q.UI.tab=="chains" and (self.chain=="timbermaw" and Q.HandbookData.timbermaw
             or self.chain=="undercity" and Q.UndercityData
@@ -307,9 +313,18 @@ function B:Undercity()
     local mode=Q.UndercityData.modes[progress.mode]
     self.heading:SetText(T("Охотник: Подгород 29–60","Hunter: Undercity 29–60"))
     self.icon:SetTexture("Interface\\Icons\\Ability_Mount_Undeadhorse")
-    self.note:SetText(T("Сначала задания по уровню; затем добор ранних зон.\n\nРежим ниже меняет просмотр. «Начать маршрут» включает выбранный режим.",
-        "Level-appropriate quests first, then early-zone catch-up.\n\nThe mode below changes the preview. Start route activates it."))
+    self.note:SetHeight(116)
+    self.note:SetText(T("Режим меняет просмотр; «Начать маршрут» включает его.\n\nФильтр опыта сразу меняет и текущий маршрут Подгорода. Для добора всей репутации выбери «все квесты».",
+        "Mode changes the preview; Start route activates it.\n\nThe XP filter also updates the active Undercity route immediately. Choose all quests to collect every reputation reward."))
     local lines={"|cFFFFCF55"..T(mode.ru,mode.en).."|r",R.Status(progress)}
+    if progress.mode~=4 then
+        lines[#lines+1]=progress.xpFilter
+            and T("Фильтр по уровню: задания от ","Level filter: quests from level ")..math.max(1,s.level-5)
+                ..T(". Более слабые скрыты, кроме нужных предквестов и готовых к сдаче. Неизвестный уровень не скрывается. Это отбор по уровню, не расчёт точного опыта.",
+                    ". Lower-level quests are hidden except needed prerequisites and completed turn-ins. Unknown levels remain visible. This filters levels, not exact XP rewards.")
+            or T("Все квесты: включая серые задания ради репутации.","All quests: includes grey quests for reputation.")
+        if progress.filtered>0 then lines[#lines+1]=T("Скрыто слабых заданий: ","Low-level quests hidden: ")..progress.filtered end
+    end
     local messages={faction=T("Маршрут предназначен для Орды.","This route is for the Horde."),
         class=T("Маршрут рассчитан на охотника.","This route is designed for hunters."),
         level=T("Начало с 29-го уровня.","Starts at level 29."),
@@ -319,8 +334,8 @@ function B:Undercity()
         clothLevel=T("Следующее пожертвование требует уровня ","The next donation requires level ")..tostring(progress.cloth and progress.cloth.min or 50)..".",
         blocked=T("Пожертвование пока недоступно: проверь предыдущее, исключения и историю заданий.","Donation is unavailable: check earlier donations, exclusions and quest history."),
         missing=T("Точная точка NPC не найдена в базе. Не ставлю приблизительную метку.","The NPC's exact location is missing from the database."),
-        waiting=T("Доступных заданий выбранного режима сейчас нет. Проверь журнал, отложенные задания и историю сдач; набери уровни обычными заданиями Орды или переключись на добор.",
-            "No quests in this mode are available now. Check your log, deferred quests and completion history; level through other Horde quests or switch to catch-up.")}
+        waiting=T("Подходящих заданий выбранного режима сейчас нет. Для опыта выбери режим «Прокачка 29–60» или другие зоны Орды. Для добора репутации можно включить все квесты. Проверь также отложенные задания и историю сдач.",
+            "No suitable quests are available in this mode. For XP choose Leveling 29–60 or other Horde zones. To catch up on reputation you can enable all quests. Also check deferred quests and completion history.")}
     if progress.status=="next" then
         lines[#lines+1]="|cFFFFCF55"..T("Сейчас: ","Now: ")..(Q.L[progress.action] or progress.action).." — "..U.Text(progress.task.title).."|r"
         if progress.chapter then lines[#lines+1]=T(progress.chapter.ruHint,progress.chapter.enHint) end
@@ -348,6 +363,8 @@ function B:Undercity()
     end
     self.go:SetShown(progress.status=="next");self.go:SetText(T("Начать маршрут Подгорода","Start Undercity route"))
     self.camp:Show();self.camp:SetText(T("Режим: ","Mode: ")..T(mode.ru,mode.en))
+    self.ucXP:SetShown(progress.mode~=4)
+    self.ucXP:SetText(R.FilterEnabled() and T("Опыт: по уровню","XP: level-appropriate") or T("Опыт: все квесты","XP: all quests"))
     self.prev:Hide();self.next:Hide();self.trainerLabel:SetText("")
     self.ucDefer:SetShown(progress.status=="next")
     return lines
@@ -427,7 +444,7 @@ function B:Refresh()
     local page=Q.UI.tab .. ":" .. (Q.UI.tab=="chains" and self.chain or self.profession)
     if self.page~=page then U.Call(self.scroll.SetVerticalScroll,self.scroll,0); self.page=page end
     self.cards[1]:Show()
-    self.camp:Hide();self.repMap:Hide();self.ucDefer:Hide()
+    self.camp:Hide();self.repMap:Hide();self.ucDefer:Hide();self.ucXP:Hide()
     self.note:ClearAllPoints();self.note:SetPoint("TOPLEFT",12,Q.UI.tab=="chains" and -264 or -180)
     self.note:SetSize(229,Q.UI.tab=="chains" and 150 or 230)
     local lines=Q.UI.tab=="chains" and self:Chains() or self:Profession()

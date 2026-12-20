@@ -5,6 +5,22 @@ Choose a preview mode, then **Start Undercity route** to activate it. Previewing
 different mode does not change the active guide. Stop uses the existing guide
 control; defer skips a difficult quest until the user restores it in exclusions.
 
+**XP: level-appropriate** is on by default. It hides unfinished quests whose
+known quest level is more than five below the character, including quests already
+in the journal. At level 33, the ordinary lower cutoff is quest level 28. This is
+a level-based recommendation, not an exact XP calculation or a guarantee of XP
+per hour. Unknown/scaling levels remain visible. Missing prerequisites of an
+eligible current-level chain and completed quests awaiting turn-in are retained
+with an explanation. Completed, excluded, deferred, race-locked and future-level
+chains do not cause unrelated old prerequisites to be kept.
+
+The button applies immediately to both the preview and the active Undercity
+route, persists per character and recalculates at level-up. It does not abandon
+quests or change their completion/exclusion flags. **XP: all quests** restores
+the reputation catch-up behavior. Cloth donations ignore this filter. An empty
+early-zone catch-up view is expected with the XP filter; choose **Leveling
+29–60** for the current-level itinerary.
+
 The original itinerary prioritizes current, level-appropriate Undercity chains:
 Hillsbrad/Dalaran, Desolace, Duskwood, Tanaris, Hinterlands, chemist errands,
 Felwood, the Bulwark cauldrons, and Nathanos. Tirisfal/Silverpine and low-level

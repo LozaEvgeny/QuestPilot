@@ -1,9 +1,9 @@
-# QuestPilot 0.10.40
+# QuestPilot 0.10.41
 
-Adds an Undercity reputation itinerary for Horde hunters from level 29, including Skyborne. Open **Useful quests → Hunter: Undercity 29–60**, or `/qp undercity`.
+The Undercity hunter route now defaults to **XP: level-appropriate**. It hides unfinished quests more than five quest levels below your character, including old journal quests. At level 33, the ordinary cutoff is quest level 28. This is a level filter, not an exact XP estimate.
 
-The route follows current quest progress and prerequisites, skips completed or deferred quests, and separates early-zone catch-up, optional group quests and cloth donations. It shows live reputation remaining and Runecloth estimates, with shared NPC previews and protected target buttons. The Corrupted Sabers item/escort step tracks the carrier and actual quest completion.
+Necessary prerequisites of currently eligible chains and completed quests awaiting turn-in remain visible with an explanation. Unknown quest levels remain visible. The new button immediately updates the preview and active Undercity route; **XP: all quests** restores early-zone reputation catch-up. Cloth donations are unchanged. No quests are abandoned or marked complete by the filter.
 
-Restart the client to load the new modules. Validated with Lua 5.1 regressions and pinned Forever QuestieDB in Russian and English; live in-game rendering and target clicks were not exercised.
+Use `/reload` to load the update. Validated with Lua 5.1 regressions and pinned Forever QuestieDB in Russian and English; live in-game rendering and target clicks were not exercised.
 
 The purchased farming guide, maps, translations and private character data are not included in this public release.

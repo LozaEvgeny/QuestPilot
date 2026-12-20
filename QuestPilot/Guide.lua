@@ -496,6 +496,7 @@ function G.Step(task,snapshot,knowledge,p)
         local current=U.Copy(task);current.guideID=nil
         local out=G.Step(current,snapshot,knowledge,p)
         if task.instruction then out.instruction=task.instruction end
+        if task.undercityXPNote then out.instruction=(out.instruction or "").."\n\n"..task.undercityXPNote end
         out.why=task.repStatus;return out
     end
     if task.farmID and Q.Farming then return Q.Farming.Step(task,snapshot) end
