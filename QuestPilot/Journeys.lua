@@ -121,6 +121,7 @@ function J.Quest(id,k,s,pref,classRoute,prepareEarly)
     local rows,issue=J.Sequence(id,k,s,pref,classRoute)
     if id==6602 and Q.Onyxia then Q.Onyxia.OrderRows(rows,s,k) end
     local explicitlyPaused=false
+    local skipped=Q.State.IsSkipped(pref,id)
     local firstPending
     for _,row in ipairs(rows) do
         local log=s.quests[row.id]
@@ -134,6 +135,7 @@ function J.Quest(id,k,s,pref,classRoute,prepareEarly)
         local status=Q.Availability.Evaluate(row.id,row.fact,s,pref)
         if not done and (status.status=="deferred" or pref.excluded[row.id]) then
             issue=issue or "deferred"; explicitlyPaused=true
+            if Q.State.IsSkipped(pref,row.id) then skipped=true end
         end
         if not s.quests[row.id] and not s.completed[row.id] then
             if not Q.Dungeons:RecommendedForFaction(row.id,k,s) then issue=issue or "faction" end
@@ -152,7 +154,7 @@ function J.Quest(id,k,s,pref,classRoute,prepareEarly)
             if pickup and (pickup.pickupConflict or pickup.inside and not Q.DungeonSteps[row.id]) then issue=issue or "pickup" end
         end
     end
-    local out={id=id,title=J.Name(id,k,s),rows=rows,issue=issue,done=true}
+    local out={id=id,title=J.Name(id,k,s),rows=rows,issue=issue,done=true,skipped=skipped}
     for _,row in ipairs(rows) do
         local log=s.quests[row.id]
         row.title=J.Name(row.id,k,s)
@@ -704,7 +706,7 @@ function J.Checklist(route,k,s,pref)
         row.level=d.minLevel or fact and fact.minLevel
         row.where=d.ruWhere and T(d.ruWhere,d.enWhere) or Q.Dungeons:Instruction(d.id,"accept")
             or Q.Dungeons:Pickup(d.id,k,s,pref).where
-        if not d.drop and not d.continuation then
+        if not part.skipped and not d.drop and not d.continuation then
             result.outside=result.outside+1
             if part.collected or part.done then result.collected=result.collected+1 else result.missing=result.missing+1 end
         end
@@ -751,7 +753,7 @@ function J.Checklist(route,k,s,pref)
         end
         local readyID=part.current and part.current.id or d.id
         local readyLog=s.quests[readyID]
-        row.ready=not part.done and readyLog~=nil and readyLog.ready==true and not readyLog.failed
+        row.ready=not part.skipped and not part.done and readyLog~=nil and readyLog.ready==true and not readyLog.failed
         if row.ready then
             row.rank=0
             if not row.followAfterDungeon then
@@ -777,6 +779,13 @@ function J.Checklist(route,k,s,pref)
             row.mapTask={id=id,action=current and current.action or action,title=J.Name(id,k,s),location=row.location,
                 confidence=row.location.confidence or "unknown",source=row.location.source}
         end
+        if part.skipped then
+            -- Keep the card readable/restorable, but never count it as work to do.
+            row.ready=false;row.canFollow=false;row.task=nil;row.restoreIDs={}
+            row.status="skipped";row.label=T("Пропущено","Skipped");row.rank=7
+            row.reason=T("Цепочка пропущена для этого персонажа. Она не участвует в маршруте. Нажми «Вернуть цепочку», если передумаешь.",
+                "Skipped for this character. This chain is not part of the route. Click Restore chain to include it again.")
+        end
         result.rows[#result.rows+1]=row
     end
     table.sort(result.rows,function(a,b) if a.rank~=b.rank then return a.rank<b.rank end; return a.index<b.index end)
@@ -794,7 +803,7 @@ end
 function J.MissingPreparation(list)
     local lines={}
     for _,row in ipairs(list.rows) do
-        if not row.descriptor.drop and not row.descriptor.continuation and not row.part.collected and not row.part.done then
+        if not row.part.skipped and not row.descriptor.drop and not row.descriptor.continuation and not row.part.collected and not row.part.done then
             local reason=row.status=="locked" and row.label or row.reason or row.label
             lines[#lines+1]="• "..U.Text(row.title).." — "..U.Text(reason)
         end
@@ -804,8 +813,8 @@ end
 
 local function onlyFutureLevelsMissing(list)
     for _,row in ipairs(list.rows) do
-        if not row.part.done and #row.restoreIDs>0 then return false end
-        if not row.descriptor.drop and not row.descriptor.continuation and not row.part.collected and not row.part.done then
+        if not row.part.skipped and not row.part.done and #row.restoreIDs>0 then return false end
+        if not row.part.skipped and not row.descriptor.drop and not row.descriptor.continuation and not row.part.collected and not row.part.done then
             local current=row.part.current
             if row.status~="locked" or row.part.issue or #row.restoreIDs>0 or not current or not current.status or #current.status.reasons==0 then return false end
             for _,reason in ipairs(current.status.reasons) do if reason.code~="level" then return false end end
@@ -881,7 +890,7 @@ function J.Dungeon(key,k,s,pref,goals,followCatalog,focusGoal,yieldFn,selection)
             -- A full authored preparation started from the menu can gain quests
             -- as the character levels. Explicit subsets keep their saved scope.
             if followCatalog and route.task then selected=true end
-            if followCatalog and not selected and not route.done and not route.alternativeTo and not pref.excluded[id] and route.issue~="deferred" then
+            if followCatalog and not selected and not route.skipped and not route.done and not route.alternativeTo and not pref.excluded[id] and route.issue~="deferred" then
                 for _,row in ipairs(route.rows) do
                     if not row.done and row.level and (s.level or 0)<row.level then
                         out.waitingLevel=math.min(out.waitingLevel or row.level,row.level)
@@ -889,7 +898,6 @@ function J.Dungeon(key,k,s,pref,goals,followCatalog,focusGoal,yieldFn,selection)
                     end
                 end
             end
-            if selected then out.selectedGoals[#out.selectedGoals+1]=id end
             route.descriptor=desc
             if desc.ru then route.title=s.quests[desc.id] and s.quests[desc.id].title or T(desc.ru,desc.en) end
             local log=s.quests[id]
@@ -925,6 +933,8 @@ function J.Dungeon(key,k,s,pref,goals,followCatalog,focusGoal,yieldFn,selection)
                     route.task.instruction=T(note.ru,note.en)
                 end
             end
+            if route.skipped then route.task=nil;selected=false end
+            if selected then out.selectedGoals[#out.selectedGoals+1]=id end
             local passedMain=false
             for _,qid in ipairs(desc.sequence) do
                 if qid==desc.id then passedMain=true end
@@ -1051,7 +1061,7 @@ function J.JournalQuest(id,k,s,pref)
     if not s.quests[id] then return {id=id,kind="quest",title=J.Name(id,k,s),rows={},done=true} end
     local route=J.Quest(id,k,s,pref)
     route.kind="quest"
-    if pref.excluded[id] or pref.deferred[id] then route.task=nil; route.userPaused=true; return route end
+    if pref.excluded[id] or pref.deferred[id] or route.skipped then route.task=nil; route.userPaused=true; return route end
     if not route.task and route.current then
         route.task={id=id,title=route.title,action=s.quests[id].ready and "turnin" or "objective",journey=true}
         Q.Dungeons:AdjustTask(route.task,k,s)
@@ -1065,6 +1075,7 @@ function J.FollowJournalQuest(id,keepMap,passive)
     if not U.ID(id) or not Q.state or not Q.game or U.Call(_G.InCombatLockdown) then return false end
     local snapshot=Q.game:Snapshot(id)
     if not snapshot.quests[id] then return false end
+    if Q.State.IsSkipped(p(),id) then return false end
     if keepMap and (snapshot.inInstance or snapshot.quests[id].failed) then return false end
     if passive and (not Q.PartySync:Scope() or p().excluded[id] or p().deferred[id]) then return false end
     Q.game:Enrich(snapshot,Q.knowledge,{id})

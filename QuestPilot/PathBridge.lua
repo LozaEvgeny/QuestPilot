@@ -146,18 +146,21 @@ function B:Navigate(task,follow)
     if Q.state then Q.state.char.pathPaused=false end
     self.follow=follow==true; self.key=follow and key or nil; self.lastReason=nil
     self.mapTitle=not follow and stop.title or nil
+    self.mapQuestID=not follow and (task.id or task.questID) or nil
     return true
 end
 
-function B:Stop()
+function B:Stop(preserveSettings)
     if U.Call(_G.InCombatLockdown) then return false,"combat" end
-    self:SetEnabled(false)
-    if Q.state then Q.state.char.pathPaused=false end
+    if not preserveSettings then
+        self:SetEnabled(false)
+        if Q.state then Q.state.char.pathPaused=false end
+    end
     self.follow,self.key=nil,nil
     local api=self:API()
     if api and self:Owns(api) then U.Call(api.Cancel,self.owner) end
     if api and self:OwnsMap(api) then U.Call(api.Cancel,self.mapOwner) end
-    self.mapTitle=nil
+    self.mapTitle=nil;self.mapQuestID=nil
     return true
 end
 

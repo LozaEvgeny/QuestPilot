@@ -731,12 +731,13 @@ function D:Build()
     self.sourceNote=label(f,"GameFontDisableSmall",12,-475,810,16)
     self.sourceNote:SetText(T("Прогресс — по журналу. Выбор карточки не меняет маршрут.","Progress comes from your journal. Browsing does not change your route."))
     self.collect=control(f,T("Собрать недостающие","Collect missing quests"),12,-441,270,function() M:Start() end,true)
-    self.follow=control(f,"",312,-441,180,function() self:Follow() end,true)
-    self.hint=control(f,T("Как выполнить","How to complete"),500,-441,153,function()
+    self.follow=control(f,"",312,-441,160,function() self:Follow() end,true)
+    self.skip=control(f,"",480,-441,164,function() self:ToggleSkip() end)
+    self.hint=control(f,T("Подсказка","Quest help"),652,-441,100,function()
         local row=self:CurrentRow();local card=row and self:SelectedCard(row,true)
         if card then Q.HintUI:Open(card.id) end
     end)
-    self.map=control(f,T("На карте","Show on map"),661,-441,169,function()
+    self.map=control(f,T("Карта","Map"),760,-441,70,function()
         local row=self:CurrentRow();local card=row and self:SelectedCard(row,true)
         if card and U.Location(card.location) then Q.Map:Open(card.task) end
     end)
@@ -757,7 +758,7 @@ function D:CurrentRow()
     local route=Q.Journeys.Dungeon(self.key,Q.knowledge,Q.snapshot,Q.state.char.preferences,
         active and active.goals,active and active.followCatalog,active and active.focusGoal)
     local list=Q.DungeonBrowser.Journal(route,Q.knowledge,Q.snapshot,Q.state.char.preferences)
-    for _,row in ipairs(list.rows) do if row.id==self.selectedID then return row end end
+    for _,row in ipairs(list.rows) do if row.id==self.selectedID then return row,list end end
 end
 
 function D:SelectedCard(row,live)
@@ -807,7 +808,7 @@ end
 function D:Follow()
     local row=self:CurrentRow();if not row or U.Call(_G.InCombatLockdown) then return end
     for _,extra in ipairs(row.extraRows or {}) do if extra.id==self.stageID then row=extra;break end end
-    if row.part.alternativeTo then return end
+    if row.part.alternativeTo or row.part.skipped then return end
     local restore=not row.part.done and #row.restoreIDs>0
     if restore then
         for _,id in ipairs(row.restoreIDs) do
@@ -817,6 +818,34 @@ function D:Follow()
         end
     end
     if row.canFollow or restore then Q.Journeys.Start({kind="dungeon",key=self.key,focusGoal=row.goal}) end
+end
+
+function D:ToggleSkip()
+    if not self.skip:IsVisible() or U.Call(_G.InCombatLockdown) then return end
+    local row,list=self:CurrentRow();if not row then return end
+    local restore=Q.State.IsSkipped(Q.state.char.preferences,row.id)
+    if not restore and (row.part.done or row.part.skipped or row.part.alternativeTo) then return end
+    local ids=not restore and Q.DungeonBrowser.SkipIDs(row,Q.knowledge,list) or nil
+    if not restore and not ids then return end
+    local before=Q:CurrentTask()
+    if not Q.state:Change(restore and "restoreChain" or "skipChain",row.id,ids) then return end
+    local p=Q.state.char.preferences
+    -- Cancel the old destination immediately; don't wait for the background plan.
+    local waypoint=Q.state.char.waypoint
+    local skippedWaypoint=waypoint and Q.State.IsSkipped(p,waypoint.questID)
+    local affected=skippedWaypoint or Q.State.IsSkipped(p,Q.PathBridge.mapQuestID)
+        or before and (Q.State.IsSkipped(p,before.id) or before.dungeonChecklist
+        or before.dungeonEntry and Q.state.char.journey and Q.state.char.journey.key==self.key)
+    if affected then Q.PathBridge:Stop(true) end
+    if skippedWaypoint then Q.Waypoints.Clear() end
+    if Q.Map.selected and Q.State.IsSkipped(p,Q.Map.selected.id or Q.Map.selected.questID) then Q.Map.selected=nil end
+    if Q.state.char.journey then Q.journeyPlan=Q.Journeys.Build(Q.state.char.journey,Q.knowledge,Q.snapshot,p) end
+    if Q.plan then
+        local actions={}
+        for _,task in ipairs(Q.plan.actions or {}) do if not Q.State.IsSkipped(p,task.id) then actions[#actions+1]=task end end
+        Q.plan.actions=actions
+    end
+    Q:RequestPlan("chain-skip");Q.UI:Refresh()
 end
 
 function D:Card(parent,index,isDungeon)
@@ -941,7 +970,7 @@ function D:ShowQuest(row)
         "   /   "..Q.DungeonBrowser.LevelText({level=selectedStep and selectedStep.level or row.level}));y=y+30
     self.now:ClearAllPoints();self.now:SetPoint("TOPLEFT",8,-y)
     local ready=not preview and row.ready
-    self.nowLabel:SetText(preview and T("ПРОСМОТР ЭТАПА","STEP PREVIEW") or ready and ("|cFF67E8A5✓ "..T("ГОТОВО К СДАЧЕ","READY TO TURN IN").."|r")
+    self.nowLabel:SetText(row.part.skipped and T("ЦЕПОЧКА ПРОПУЩЕНА","CHAIN SKIPPED") or preview and T("ПРОСМОТР ЭТАПА","STEP PREVIEW") or ready and ("|cFF67E8A5✓ "..T("ГОТОВО К СДАЧЕ","READY TO TURN IN").."|r")
         or row.part.done and T("СДАНО","TURNED IN") or row.part.alternativeTo and T("ДРУГОЙ ВАРИАНТ","ALTERNATIVE OPTION") or T("СЕЙЧАС","NOW"))
     self.now.bg:SetColorTexture(ready and .06 or .10,ready and .23 or .16,.16,1)
     -- The selected quest is already the page title; spend the card's space on
@@ -978,6 +1007,7 @@ function D:ShowQuest(row)
         if progress~="" then text=progress..(place~="" and "\n"..place or "").."\n\n"..text end
     end
     if selectedStep and selectedStep.note~="" then text=text.."\n\n"..selectedStep.note end
+    if row.part.skipped then text=row.reason end
     text=self:LinkText(text,card)
     if card and card.notice then text="|cFF173a56"..U.Text(T("Важно: ","Important: ")..card.notice).."|r\n\n"..text end
     self.nowText:SetText(text);local textHeight=math.max(18,self.nowText:GetStringHeight());self.nowText:SetHeight(textHeight)
@@ -1032,7 +1062,10 @@ function D:ShowQuest(row)
     self.follow:SetText(restore and T("Вернуть к сбору","Restore to preparation") or row.ready and T("Вести на сдачу","Go to turn-in")
         or selectedStep and selectedStep.extra and T("Выбрать получателя","Choose recipient")
         or model.count>1 and T("Вести по цепочке","Follow chain") or T("Вести по квесту","Follow quest"))
-    self.follow:SetShown(followRow.canFollow or restore);self.hint:Show()
+    self.follow:SetShown(not row.part.skipped and (followRow.canFollow or restore));self.hint:Show()
+    local canRestore=Q.State.IsSkipped(p,row.id)
+    self.skip:SetText(canRestore and T("Вернуть цепочку","Restore chain") or model.count>1 and T("Пропустить цепочку","Skip chain") or T("Пропустить квест","Skip quest"))
+    self.skip:SetShown(canRestore or not row.part.done and not row.part.skipped and not row.part.alternativeTo)
     self.map:SetShown(not (selectedStep and selectedStep.state=="alternative") and card~=nil and U.Location(card.location)==true)
 end
 
@@ -1046,7 +1079,7 @@ function D:Refresh(menu,entries)
     self.catalogScroll:SetShown(catalog);self.listScroll:SetShown(not catalog);self.readScroll:SetShown(not catalog)
     self.filter:SetShown(catalog);self.entrance:SetShown(not catalog);self.back:SetShown(not catalog)
     self.filter:SetText(M.nearby and T("Все уровни","All levels") or T("Мой уровень и рядом","My level and nearby"))
-    self.collect:Hide();self.follow:Hide();self.hint:Hide();self.map:Hide();self.returnRoute:SetShown(catalog and Q.state.char.journey~=nil)
+    self.collect:Hide();self.follow:Hide();self.skip:Hide();self.hint:Hide();self.map:Hide();self.returnRoute:SetShown(catalog and Q.state.char.journey~=nil)
     if catalog then self:ShowCatalog(entries);return end
     local entry=menu.entry
     if not entry then self.catalog=true;self:Refresh(menu,entries);return end

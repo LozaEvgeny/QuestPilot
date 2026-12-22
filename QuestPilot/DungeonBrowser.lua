@@ -91,7 +91,7 @@ end
 -- to the route, and shared prerequisites can appear in each independent chain.
 function B.Journal(route,k,s,p)
     local raw=route.checklist or Q.Journeys.Checklist(route,k,s,p)
-    local view=shallow(raw);view.rows={};view.completed=0
+    local view=shallow(raw);view.rows={};view.completed=0;view.skipped=0
     if route.guide and route.guide.attunement then view.attunementProgress=Q.Onyxia.Progress(s) end
     local mains,covered={},{}
     for _,row in ipairs(raw.rows) do
@@ -153,6 +153,7 @@ function B.Journal(route,k,s,p)
             group.label=T("После тайника: документы","After the cache: documents")
         end
         if group.part.done then view.completed=view.completed+1 end
+        if group.part.skipped then view.skipped=view.skipped+1 end
         view.rows[#view.rows+1]=group
     end
     table.sort(mains,function(a,b) return a.index<b.index end)
@@ -191,7 +192,8 @@ function B.Summary(list)
     end
     if list.completed==#list.rows and #list.rows>0 then preparation=T("Все цепочки в этом списке завершены.","All listed chains are finished.") end
     return T("Сданы цепочки: ","Chains finished: ")..list.completed.."/"..#list.rows
-        ..T(" · К сдаче: "," · Ready to turn in: ")..(list.ready or 0).."\n"..preparation
+        ..T(" · К сдаче: "," · Ready to turn in: ")..(list.ready or 0)
+        ..((list.skipped or 0)>0 and T(" · Пропущено: "," · Skipped: ")..list.skipped or "").."\n"..preparation
 end
 
 -- Presentation only: accepting a later quest never marks earlier stages as
@@ -269,7 +271,7 @@ function B.PreparationNext(list,limit)
     for _,row in ipairs(list.rows) do
         local d,part=row.descriptor,row.part
         local supplies=part.task and part.task.needsSupplies
-        if not part.done and (supplies or not d.drop and not d.continuation and not part.collected) then
+        if not part.skipped and not part.done and (supplies or not d.drop and not d.continuation and not part.collected) then
             total=total+1
             if #lines<(limit or 2) then
                 local current=part.current
@@ -359,11 +361,43 @@ function B.Timeline(row,k,s,p)
 end
 
 function B.Status(row)
+    if row.part.skipped then return T("Пропущено","Skipped"),"8F9A9F",.10,.12,.13 end
     if row.ready then return "✓ "..row.label,"67E8A5",.08,.22,.16 end
     if row.part.done then return "✓ "..T("Сдано","Turned in"),"8F9A9F",.10,.12,.13 end
     if row.status=="alternative" then return row.label,"8F9A9F",.10,.12,.13 end
     if row.status=="active" then return T("Выполняется","In progress"),"7BCBEE",.07,.16,.22 end
     return row.label,"EAC36C",.18,.15,.08
+end
+
+-- Exact displayed stages plus explicit continuations only; no name matching,
+-- reverse prerequisite expansion or mutation of the provider's quest graph.
+function B.SkipIDs(row,k,list)
+    local ids,seen={},{}
+    local shared={}
+    for _,other in ipairs(list and list.rows or {}) do
+        -- Shared prerequisites remain available for independent chains, even
+        -- if those are skipped too: restoring either chain must work in any order.
+        if other.id~=row.id then
+            for id in pairs(other.memberIDs or {}) do shared[id]=true end
+        end
+    end
+    local function add(id)
+        if not U.ID(id) or seen[id] or shared[id] and id~=row.id then return end
+        seen[id]=true;ids[#ids+1]=id
+    end
+    add(row.id)
+    for id in pairs(row.memberIDs or {}) do add(id) end
+    for _,id in ipairs(row.descriptor.sequence or {}) do add(id) end
+    for _,extra in ipairs(row.extraRows or {}) do add(extra.id) end
+    local i=1
+    while i<=#ids and #ids<=200 do
+        local fact=Q.Dungeons:Fact(ids[i],k)
+        if fact then add(fact.nextQuest) end
+        i=i+1
+    end
+    if #ids>200 then return end
+    table.sort(ids)
+    return ids
 end
 
 local searchUpper={"А","Б","В","Г","Д","Е","Ё","Ж","З","И","Й","К","Л","М","Н","О","П","Р","С","Т","У","Ф","Х","Ц","Ч","Ш","Щ","Ъ","Ы","Ь","Э","Ю","Я"}

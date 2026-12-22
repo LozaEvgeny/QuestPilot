@@ -1,9 +1,9 @@
-# QuestPilot 0.10.41
+# QuestPilot 0.10.42
 
-The Undercity hunter route now defaults to **XP: level-appropriate**. It hides unfinished quests more than five quest levels below your character, including old journal quests. At level 33, the ordinary cutoff is quest level 28. This is a level filter, not an exact XP estimate.
+Dungeon quest cards now include **Skip chain** (or **Skip quest** for a single quest). The choice is saved per character and survives `/reload`. Skipped chains no longer send you to their prerequisites, block dungeon preparation, or enter the all-dungeon turn-in route, including when a later stage is accepted manually.
 
-Necessary prerequisites of currently eligible chains and completed quests awaiting turn-in remain visible with an explanation. Unknown quest levels remain visible. The new button immediately updates the preview and active Undercity route; **XP: all quests** restores early-zone reputation catch-up. Cloth donations are unchanged. No quests are abandoned or marked complete by the filter.
+The card remains available for reading and shows **Restore chain**. Skipping never abandons a quest or marks it complete. Shared prerequisites stay available for independent chains; restoring a chain preserves unrelated deferrals and exclusions. Skipping the current destination cancels that route immediately without changing navigation preferences.
 
-Use `/reload` to load the update. Validated with Lua 5.1 regressions and pinned Forever QuestieDB in Russian and English; live in-game rendering and target clicks were not exercised.
+Use `/reload` to load the update. Validated with Lua 5.1 regressions and the ten-stage Blood of Agamaggan chain in the pinned Forever database, in Russian and English. Live in-game rendering was not exercised.
 
 The purchased farming guide, maps, translations and private character data are not included in this public release.

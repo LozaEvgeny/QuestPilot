@@ -12,6 +12,7 @@ function A.Evaluate(id, fact, snapshot, preferences)
     local log=snapshot.quests[id]
     local completed=snapshot.completed or {}
     if not log and completed[id] and not (snapshot.offered and snapshot.offered[id]) and not (fact and fact.repeatable) then return result("completed") end
+    if Q.State.IsSkipped(preferences,id) then add("skippedChain");return result("deferred") end
     local deferred=preferences.deferred and preferences.deferred[id]
     if deferred then add(deferred.reason); return result("deferred") end
     if log then return result(log.ready and "ready" or "active") end

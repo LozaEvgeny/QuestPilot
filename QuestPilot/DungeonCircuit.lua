@@ -190,7 +190,7 @@ function C.Build(k,s,p,yieldFn)
     local unfinished=false
     for _,id in ipairs(U.Keys(s.quests)) do
         local log=s.quests[id];local keys=membership[id]
-        if keys and not log.failed and not p.excluded[id] and not p.deferred[id] then
+        if keys and not log.failed and not p.excluded[id] and not p.deferred[id] and not Q.State.IsSkipped(p,id) then
             local route=Q.Journeys.JournalQuest(id,k,s,p)
             local task=route.task
             if task then Q.Dungeons:AdjustMixedObjective(task,k,s,p) end

@@ -108,6 +108,134 @@ Test("dungeon search uses plain Cyrillic names and never pattern syntax",functio
     Eq(Q.DungeonBrowser.Search("Пещеры Стенаний",".*"),false)
 end)
 
+Test("skip chain cancels the destination and persists without abandoning or completing quests",function()
+    scenario(function(k,s,st,m,d)
+        s.quests[800101]={title="Этап 800101",ready=true,objectives={}}
+        local quests=Q.Util.JSON(s.quests);local completed=Q.Util.JSON(s.completed)
+        assert(Q.Journeys.Start({kind="dungeon",key="uldaman"}))
+        m:Open("dungeons","uldaman")
+        local stopped=0;local stop=Q.PathBridge.Stop
+        Q.PathBridge.Stop=function() stopped=stopped+1;return true end
+        d.skip.scripts.OnClick()
+        Q.PathBridge.Stop=stop
+        Eq(stopped,1);Eq(d.skip:GetText(),"Вернуть цепочку");Eq(d.follow:IsShown(),false)
+        for _,id in ipairs({800101,800102,800103}) do assert(Q.State.IsSkipped(st.char.preferences,id)) end
+        Eq(Q:CurrentTask(),nil);Eq(d.checklist.missing,0);Eq(d.checklist.ready,0)
+        Eq(d.checklist.completed,0);Eq(d.checklist.skipped,1)
+        Eq(Q.Util.JSON(s.quests),quests);Eq(Q.Util.JSON(s.completed),completed)
+        local loaded=Q.State.New(Q.Util.Copy(st.root),st.key)
+        assert(Q.State.IsSkipped(loaded.char.preferences,800103))
+        local other=Q.State.New(loaded.root,"another-character")
+        Eq(Q.State.IsSkipped(other.char.preferences,800103),false)
+        -- Later acceptance must not silently opt this chain back in.
+        s.quests[800101]=nil;s.completed[800101]=true
+        s.quests[800102]={title="Этап 800102",ready=true,objectives={}}
+        local route=Q.Journeys.Dungeon("uldaman",k,s,loaded.char.preferences,nil,true)
+        Eq(route.task,nil);Eq(route.checklist.missing,0);Eq(route.checklist.ready,0)
+        Eq(Q.Journeys.JournalQuest(800102,k,s,loaded.char.preferences).task,nil)
+        Eq(Q.DungeonCircuit.Build(k,s,loaded.char.preferences).total,0)
+        m.dungeonSnapshot=nil;m:Refresh();d.skip.scripts.OnClick()
+        Eq(Q.State.IsSkipped(st.char.preferences,800101),false)
+        Eq(Q.State.IsSkipped(st.char.preferences,800103),false)
+        Eq(d.skip:GetText(),"Пропустить цепочку");assert(Q:CurrentTask())
+    end)
+end)
+
+Test("skip chain advances to unrelated work and removes only skipped preparation",function()
+    scenario(function(k,s,st,m,d)
+        k.cache[800104]={id=800104,name="Другой квест",minLevel=10,faction="Horde",confidence="published",
+            pickupLocations={{mapID=1413,x=.8,y=.5}}}
+        k.areaIndex[1337]={800103,800104}
+        m:Open("dungeons","uldaman");m.questSelected=800103;m:Refresh()
+        Eq(d.checklist.missing,2)
+        assert(Q.Journeys.Start({kind="dungeon",key="uldaman",focusGoal=800103}))
+        local history=#st.char.history
+        d.skip.scripts.OnClick()
+        Eq(Q:CurrentTask().id,800104);Eq(d.checklist.missing,1)
+        assert(not Q.State.IsSkipped(st.char.preferences,800104))
+        local route=Q.Journeys.Dungeon("uldaman",k,s,st.char.preferences,nil,true)
+        assert(not Q.Journeys.MissingPreparation(route.checklist):find("800103",1,true))
+        assert(not Q.DungeonBrowser.PreparationNext(route.checklist):find("800101",1,true))
+        Eq(#st.char.history,history+1);assert(st:Undo());Eq(Q.State.IsSkipped(st.char.preferences,800103),false)
+    end)
+end)
+
+Test("skip button rejects combat and hidden controls and preserves manual deferrals",function()
+    scenario(function(k,s,st,m,d)
+        m:Open("dungeons","uldaman")
+        local before=Q.Util.JSON(st.char)
+        local combat=InCombatLockdown;InCombatLockdown=function() return true end
+        d.skip.scripts.OnClick();InCombatLockdown=combat;Eq(Q.Util.JSON(st.char),before)
+        d.frame:Hide();d.skip.scripts.OnClick();Eq(Q.Util.JSON(st.char),before);d.frame:Show()
+        assert(st:Change("defer",800102,"manual"));assert(st:Change("exclude",800101))
+        d.skip.scripts.OnClick();d.skip.scripts.OnClick()
+        assert(st.char.preferences.deferred[800102]);assert(st.char.preferences.excluded[800101])
+        Q.DungeonAtlasUI.section="map";m:Refresh();Eq(d.skip:IsShown(),false)
+        Q.DungeonAtlasUI.section="quests";m:Refresh()
+    end)
+end)
+
+Test("skip list includes explicit continuations once and rejects invalid persisted input",function()
+    scenario(function(k,s,st,m,d)
+        k.cache[800103].nextQuest=800105;k.cache[800105]={id=800105,nextQuest=800103}
+        m:Open("dungeons","uldaman")
+        local ids=Q.DungeonBrowser.SkipIDs(d:CurrentRow(),k);Eq(#ids,4)
+        Eq(st:Change("skipChain",800103,{"invalid"}),false)
+        assert(st:Change("skipChain",800103,ids));assert(Q.State.IsSkipped(st.char.preferences,800105))
+        st.char.preferences.skippedChains.bad="invalid"
+        local loaded=Q.State.New(st.root,st.key);Eq(loaded.char.preferences.skippedChains.bad,nil)
+    end)
+end)
+
+Test("skipping an independent goal keeps a shared prerequisite needed by its sibling",function()
+    scenario(function(k,s,st,m,d)
+        k.cache[800104]={id=800104,name="Другая ветка",minLevel=10,faction="Horde",confidence="published",
+            preAll={800101},pickupLocations={{mapID=1413,x=.8,y=.5}}}
+        k.areaIndex[1337]={800103,800104}
+        m:Open("dungeons","uldaman");m.questSelected=800103;m:Refresh()
+        assert(Q.Journeys.Start({kind="dungeon",key="uldaman",focusGoal=800103}))
+        d.skip.scripts.OnClick()
+        assert(Q.State.IsSkipped(st.char.preferences,800103))
+        assert(not Q.State.IsSkipped(st.char.preferences,800101))
+        assert(not Q.State.IsSkipped(st.char.preferences,800104))
+        Eq(Q:CurrentTask().id,800101);Eq(Q.journeyPlan.currentRoute.id,800104)
+        Eq(d.checklist.missing,1)
+        m.questSelected=800104;m:Refresh();assert(d.follow:IsShown());Eq(d.skip:GetText(),"Пропустить цепочку")
+        d.skip.scripts.OnClick();Eq(d.checklist.missing,0);Eq(Q:CurrentTask(),nil)
+        m.questSelected=800103;m:Refresh();d.skip.scripts.OnClick()
+        Eq(Q:CurrentTask().id,800101);Eq(Q.journeyPlan.currentRoute.id,800103)
+        assert(Q.State.IsSkipped(st.char.preferences,800104))
+        assert(not Q.State.IsSkipped(st.char.preferences,800101));Eq(d.checklist.missing,1)
+    end)
+end)
+
+Test("skip clears a quest pickup waypoint but preserves unrelated manual coordinates",function()
+    scenario(function(k,s,st,m,d)
+        assert(Q.Journeys.Start({kind="dungeon",key="uldaman"}))
+        assert(Q.Waypoints.Set({mapID=1413,x=.4,y=.5,title="Quest pickup",questID=800101}))
+        m:Open("dungeons","uldaman");d.skip.scripts.OnClick()
+        Eq(st.char.waypoint,nil);assert(st.char.journey);Eq(Q:CurrentTask(),nil)
+        d.skip.scripts.OnClick()
+        assert(Q.Waypoints.Set({mapID=1413,x=.2,y=.3,title="My manual point"}))
+        local before=Q.Util.JSON(st.char.waypoint)
+        m:Open("dungeons","uldaman");d.skip.scripts.OnClick()
+        Eq(Q.Util.JSON(st.char.waypoint),before)
+    end)
+end)
+
+Test("skip cancels a preview route to the selected chain while another task is current",function()
+    scenario(function(k,s,st,m,d)
+        local oldID=Q.PathBridge.mapQuestID
+        Q.PathBridge.mapQuestID=800103
+        local stop=Q.PathBridge.Stop;local stopped=0
+        Q.PathBridge.Stop=function(_,preserve) assert(preserve);stopped=stopped+1;return true end
+        Q.plan.actions={{id=800199,title="Other task",action="accept"}}
+        m:Open("dungeons","uldaman");d.skip.scripts.OnClick()
+        Q.PathBridge.Stop=stop;Q.PathBridge.mapQuestID=oldID
+        Eq(stopped,1);Eq(Q.plan.actions[1].id,800199)
+    end)
+end)
+
 Test("catalog search ignores name separators and yo while retaining literal punctuation",function()
     local search=Q.DungeonBrowser.Search
     for _,query in ipairs({"зулфаррак","Зул Фаррак","Зул-Фаррак","Зул’Фаррак","Зул`Фаррак","ЗулʼФаррак"}) do

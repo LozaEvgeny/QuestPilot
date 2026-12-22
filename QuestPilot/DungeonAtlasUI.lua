@@ -216,7 +216,7 @@ function X:Refresh()
     if Q.DungeonBiSUI then Q.DungeonBiSUI:Refresh(visible and self.section=="bis") end
     self.frame:SetShown(visible and self.section~="quests" and self.section~="bis")
     if visible and self.section=="bis" then
-        for _,f in ipairs({D.listScroll,D.readScroll,D.collect,D.follow,D.hint,D.map,D.search,D.searchHint}) do f:Hide() end
+        for _,f in ipairs({D.listScroll,D.readScroll,D.collect,D.follow,D.skip,D.hint,D.map,D.search,D.searchHint}) do f:Hide() end
         D.sourceNote:SetText(Q.Locale.Translate("Три комплекта энха с двуручкой до Barrow Deeps. Принадлежность к комплекту не означает, что вещь лучше надетой."))
         self.menu:Hide();return
     end
@@ -224,7 +224,7 @@ function X:Refresh()
     if self.key~=D.key then self.key=D.key;self.wing=1;self.floor=1;self.bossKey=nil end
     self.data=A.Data(D.key,self.wing)
     self.empty:Hide();self.menu:Hide()
-    D.listScroll:Hide();D.readScroll:Hide();D.collect:Hide();D.follow:Hide();D.hint:Hide();D.map:Hide();D.search:Hide();D.searchHint:Hide()
+    D.listScroll:Hide();D.readScroll:Hide();D.collect:Hide();D.follow:Hide();D.skip:Hide();D.hint:Hide();D.map:Hide();D.search:Hide();D.searchHint:Hide()
     self.wingButton:Show();self.floorButton:SetShown(self.section=="map")
     place(self.floorButton,8,-343,200,29)
     self.bossScroll:SetHeight(self.section=="map" and 291 or 328)
@@ -265,13 +265,13 @@ function D:Build()
     place(self.search,18,-104,264,23);place(self.searchHint,24,-109,250,16)
     place(self.entrance,607,-9,217,28);place(self.filter,607,-9,217,28);place(self.turnins,607,-49,217,28)
     place(self.catalogScroll,12,-143,810,384);place(self.listScroll,12,-143,270,384);place(self.readScroll,312,-143,510,384)
-    place(self.collect,12,-541,270,29);place(self.follow,312,-541,180,29);place(self.hint,500,-541,153,29);place(self.map,661,-541,169,29)
+    place(self.collect,12,-541,270,29);place(self.follow,312,-541,160,29);place(self.skip,480,-541,164,29);place(self.hint,652,-541,100,29);place(self.map,760,-541,70,29)
     place(self.returnRoute,312,-541,230,29);place(self.sourceNote,12,-578,820,16)
     self.paper=CreateFrame("Frame",nil,self.frame);place(self.paper,306,-137,528,396);S.Paper(self.paper)
     -- The paper must be above the opaque journal surface and below the
     -- scrolling text, rather than sharing its parent's drawing level.
     self.paper:SetFrameLevel(self.frame:GetFrameLevel()+1);self.readScroll:SetFrameLevel(self.frame:GetFrameLevel()+2)
-    for _,b in ipairs({self.back,self.entrance,self.filter,self.turnins,self.collect,self.follow,self.hint,self.map,self.returnRoute}) do S.Button(b,b==self.collect or b==self.follow) end
+    for _,b in ipairs({self.back,self.entrance,self.filter,self.turnins,self.collect,self.follow,self.skip,self.hint,self.map,self.returnRoute}) do S.Button(b,b==self.collect or b==self.follow) end
     self.entrance:SetScript("OnClick",function()
         local wasQuest=X.section=="quests"
         X.section="quests";self.overview=not wasQuest or not self.overview;self.readScroll:SetVerticalScroll(0);M:Refresh()
