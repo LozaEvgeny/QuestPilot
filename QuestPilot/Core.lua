@@ -287,7 +287,8 @@ if _G.CreateFrame then
     f:SetScript("OnEvent",function(_,event,...) Q:Event(event,...) end)
     f:SetScript("OnUpdate",function(_,elapsed) Q:Tick(elapsed) end)
     _G.SLASH_QUESTPILOT1="/qp"; _G.SLASH_QUESTPILOT2="/questpilot"
-    _G.SlashCmdList=_G.SlashCmdList or {}
+    -- Blizzard owns this table. Reassigning its global binding (even to itself)
+    -- taints the shared chat parser and can block protected chat actions.
     SlashCmdList.QUESTPILOT=function(command)
         if not Q.state then Q:Initialize() end
         if not Q.state then return end

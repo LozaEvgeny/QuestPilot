@@ -1,9 +1,9 @@
-# QuestPilot 0.10.42
+# QuestPilot 0.10.43
 
-Dungeon quest cards now include **Skip chain** (or **Skip quest** for a single quest). The choice is saved per character and survives `/reload`. Skipped chains no longer send you to their prerequisites, block dungeon preparation, or enter the all-dungeon turn-in route, including when a later stage is accepted manually.
+QuestPilot no longer reassigns Blizzard's shared slash-command registry when registering `/qp` and `/questpilot`. Reassigning even the same table can taint the built-in chat parser and cause protected actions to be blocked with QuestPilot named in the error. This was investigated after a repeating script-confirmation warning while testing a chat addon.
 
-The card remains available for reading and shows **Restore chain**. Skipping never abandons a quest or marks it complete. Shared prerequisites stay available for independent chains; restoring a chain preserves unrelated deferrals and exclusions. Skipping the current destination cancels that route immediately without changing navigation preferences.
+The fix registers only QuestPilot's own command entry. It does not enable scripts, change chat permissions, or alter character settings.
 
-Use `/reload` to load the update. Validated with Lua 5.1 regressions and the ten-stage Blood of Agamaggan chain in the pinned Forever database, in Russian and English. Live in-game rendering was not exercised.
+Use `/reload` outside combat to clear the previous session's taint and load the update. Validation includes a regression guard that fails on the previous global assignment, the existing Lua 5.1 suite, public locale checks, and party-sync checks. Real battleground delivery by other chat addons still requires a live check.
 
 The purchased farming guide, maps, translations and private character data are not included in this public release.
