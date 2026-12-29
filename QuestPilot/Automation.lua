@@ -4,7 +4,7 @@ Q.Automation=A
 
 -- Names enter a macro interpreter: reject controls, conditional syntax, slash
 -- commands and WoW markup, rather than trying to escape them as display text.
-local markerButtons={QuestPilotTargetSquare=true,QuestPilotHintTargetSkull=true,QuestPilotHandbookTargetSquare=true,QuestPilotHyjalTargetSquare=true,QuestPilotBiSTargetSquare=true,QuestPilotDungeonBiSTarget=true,QuestPilotClassTargetSquare=true,QuestPilotEquipmentTargetSquare=true}
+local markerButtons={QuestPilotTargetSquare=true,QuestPilotHintTargetSkull=true,QuestPilotHandbookTargetSquare=true,QuestPilotHyjalTargetSquare=true,QuestPilotBiSTargetSquare=true,QuestPilotDungeonBiSTarget=true,QuestPilotClassTargetSquare=true,QuestPilotEquipmentTargetSquare=true,QuestPilotFarmTargetSquare=true}
 function A.TargetMacro(name,markerButton)
     markerButton=markerButton or "QuestPilotTargetSquare"
     if not markerButtons[markerButton] then return end
@@ -15,7 +15,7 @@ function A.TargetMacro(name,markerButton)
 end
 
 local function sameNPC(a,b)
-    return a and b and a.id==b.id and a.name==b.name and a.questID==b.questID and a.action==b.action
+    return a and b and a.id==b.id and a.name==b.name and a.questID==b.questID and a.action==b.action and a.farmID==b.farmID
 end
 
 -- One hardware click: exact-name targeting followed by the native marking

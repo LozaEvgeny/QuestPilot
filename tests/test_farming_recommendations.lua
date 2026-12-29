@@ -89,3 +89,14 @@ Test("direct farming search keeps priority over a local body-only match",functio
         Eq(#found,2);Eq(found[1].id,1);Eq(found[2].id,8)
     end)
 end)
+
+Test("farm secure click rejects a changed farm even when the creature name and ID match",function()
+    local current={id=12345,name="Test creature",farmID=1,action="farm"}
+    local b=Q.Automation.CreateTargetButton(UIParent,"QuestPilotFarmTargetSquare",function() return current end)
+    Q.Automation.ConfigureTargetButton(b,current,6);b:Show()
+    b.scripts.PreClick(b,"LeftButton",false);Eq(b.attributes.type,"macro");Eq(b.clickExpected.farmID,1)
+    current={id=12345,name="Test creature",farmID=2,action="farm"}
+    b.scripts.PreClick(b,"LeftButton",false);Eq(b.attributes.type,nil);Eq(b.clickExpected,nil)
+    current=nil;b.scripts.PreClick(b,"LeftButton",false);Eq(b.attributes.type,nil)
+    b:Hide()
+end)

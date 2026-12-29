@@ -108,6 +108,7 @@ function G.ActionNPC(task,knowledge,snapshot,p)
     if not task or task.fromBag or task.viaHearth or task.needsSupplies or task.objectivesCollected then return end
     if task.catalogKey then return Q.EquipmentCatalog.Actor(task,knowledge,snapshot) end
     if task.dungeonBiS then return Q.DungeonBiS.Actor(task,knowledge,snapshot) end
+    if task.farmID then return Q.Farming.Actor(task,knowledge,snapshot) end
     if task.guideID then return Q.Handbook.NPC(task,knowledge,snapshot) end
     local hyjalActor=Q.Hyjal and Q.Hyjal.Actor(task,knowledge,snapshot)
     if hyjalActor then return hyjalActor end

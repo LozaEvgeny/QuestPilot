@@ -141,6 +141,31 @@ function F.PreviewNPCs(task,knowledge,snapshot)
     return rows
 end
 
+-- Target only a reviewed creature from the current farm, never a coordinate.
+-- The browser and tracker share the creature selected in their model viewer.
+function F.Actor(task,knowledge,snapshot)
+    if not task or not U.ID(task.farmID) then return end
+    local viewer
+    if task.farmBrowse then
+        local b=Q.FarmingUI
+        if not b or not b.card or b.card.id~=task.farmID or not b.frame or not b.frame:IsVisible()
+            or Q.UI.tab~="farming" or Q.UI.advanced then return end
+        viewer=b.preview
+    else
+        local active=F.Active()
+        if not active or active.id~=task.farmID then return end
+        viewer=Q.CreaturePreview
+    end
+    local rows=F.PreviewNPCs(task,knowledge,snapshot);local selected=rows[1]
+    if viewer and viewer.key and viewer.frame:IsShown() then
+        local choices,key=viewer:Choices()
+        if key~=viewer.key then return end
+        local choice=choices[viewer.index or 1];selected=nil
+        for _,row in ipairs(rows) do if choice and row.id==choice.id then selected=row;break end end
+    end
+    if selected then return {id=selected.id,name=selected.name,farmID=task.farmID,action="farm"} end
+end
+
 local function creature(task,npcID)
     local card=task and F.Get(task.farmID)
     for _,entry in ipairs(card and card.creatures or {}) do if entry.id==npcID then return card,entry end end

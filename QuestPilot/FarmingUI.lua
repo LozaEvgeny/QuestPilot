@@ -1,6 +1,14 @@
 local _,Q=...
-local U,B=Q.Util,{offset=0,rows={},all=true,query=""}
+local U,B=Q.Util,{offset=0,rows={},all=true,query="",targetFrameName="QuestPilotFarmTargetSquare"}
 Q.FarmingUI=B
+-- Reuse the handbook's detached secure sword, including combat visibility.
+B.SyncTargetButton=Q.HandbookUI.SyncTargetButton
+function B:TargetNPC()
+    if not self.card or not self.frame or not self.frame:IsVisible() or Q.UI.tab~="farming" or Q.UI.advanced
+        or U.Call(_G.UnitIsDeadOrGhost,"player") or Q.UI.settings and Q.UI.settings:IsShown()
+        or Q.UI.exportFrame and Q.UI.exportFrame:IsShown() or Q.HintUI.frame and Q.HintUI.frame:IsShown() then return end
+    return Q.Guide.ActionNPC(Q.Farming.PreviewTask(self.card.id,true),Q.knowledge,Q.snapshot,Q.state.char.preferences)
+end
 local function text(parent,font,x,y,w,h)
     local f=parent:CreateFontString(nil,"OVERLAY",font or "GameFontHighlight")
     f:SetPoint("TOPLEFT",x,y);f:SetSize(w,h);f:SetJustifyH("LEFT");f:SetJustifyV("TOP");return f
@@ -68,7 +76,12 @@ function B:Build(parent)
         if self.card then Q.UI:Export(Q.Farming.SourceText(self.card),Q.Locale.Translate("Источник места фарма")) end
     end)
     button(f,Q.Locale.Translate("Своя точка на карте"),551,-460,278,function() Q.TravelUI:OpenWaypoint() end)
-    f:SetScript("OnHide",function() if self.viewer then self.viewer:Hide() end;if self.preview then self.preview:Close() end end)
+    f:SetScript("OnHide",function() if self.viewer then self.viewer:Hide() end;if self.preview then self.preview:Close() end;self:SyncTargetButton() end)
+    f:SetScript("OnUpdate",function(_,elapsed)
+        self.actorElapsed=(self.actorElapsed or 0)+elapsed
+        if self.actorElapsed<.2 then return end
+        self.actorElapsed=0;self.preview:Refresh();self:SyncTargetButton()
+    end)
     f:Hide()
 end
 
@@ -96,7 +109,7 @@ end
 function B:Refresh()
     self:Build(Q.UI.frame)
     local visible=Q.UI.tab=="farming" and not Q.UI.advanced
-    self.frame:SetShown(visible);if not visible then self.preview:Close();return end
+    self.frame:SetShown(visible);if not visible then self.preview:Close();self:SyncTargetButton();return end
     local s=Q.snapshot or {}
     local searching=type(self.query)=="string" and self.query:find("%S")~=nil
     local context=table.concat({tostring(s.level),tostring(s.faction),tostring(s.position and s.position.mapID)},":")
@@ -124,6 +137,7 @@ function B:Refresh()
     end
     self.card=selected;self.selected=selected and selected.id
     self.preview:Refresh()
+    self:SyncTargetButton()
     self.modelNotice:SetText(selected and #(selected.creatures or {})==0 and Q.Locale.Translate("Вид существа не указан") or "")
     local active=Q.Farming.Active()
     for i,r in ipairs(self.rows) do

@@ -347,7 +347,7 @@ function UI:RefreshNPC(y)
     if not self.npcFind or U.Call(_G.InCombatLockdown) then return end
     local npc=self:TargetNPC()
     local macro=npc and Q.Automation.TargetMacro(npc.name)
-    local visible=macro~=nil and not pref().compact and self.tracker:IsShown() and (not Q.Waypoints.Target() or npc.guideID~=nil)
+    local visible=macro~=nil and not pref().compact and self.tracker:IsShown() and (not Q.Waypoints.Target() or npc.guideID~=nil or npc.farmID~=nil)
         and not (Q.game.DeathNavigation and Q.game:DeathNavigation())
     self.npcTarget=visible and npc or nil
     self.npcFind:SetText("|TInterface\\Icons\\Ability_MeleeDamage:16:16|t "..Q.Handbook.Text("Выбрать цель","Target NPC"))
