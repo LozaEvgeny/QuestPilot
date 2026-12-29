@@ -41,8 +41,17 @@ end
 function F.LocalityText(card,s)
     if not U.Location(s and s.position) then return Q.Locale.Translate("Твоя зона неизвестна") end
     if F.LocalDestination(card,s) then return Q.Locale.Translate("В твоей зоне") end
+    if F.InCurrentZone(card,s) then return Q.Locale.Translate("В твоей зоне; точка не подтверждена") end
     if #(card.destinations or {})>0 then return Q.Locale.Translate("Другая зона") end
     return Q.Locale.Translate("Расположение не подтверждено")
+end
+
+-- Reviewed zone-only metadata establishes locality, never a route or distance.
+-- Keep this independent of translated names and of the currently opened map.
+function F.InCurrentZone(card,s)
+    if not U.Location(s and s.position) then return false end
+    if F.LocalDestination(card,s) then return true end
+    return #(card.destinations or {})==0 and U.ID(card.zoneMapID) and card.zoneMapID==s.position.mapID or false
 end
 
 function F.BandText(card,s)
@@ -65,7 +74,7 @@ function F.List(s,query,all,category)
             and (not query or query=="" or Q.DungeonBrowser.Search(card.title.." "..card.zone.." "..card.body.." "..card.note.." "..(card.searchAliases or "").." "..table.concat(names," "),query)) then
             out[#out+1]=card
             local _,index,cost=F.LocalDestination(card,s)
-            locality[card]={rank=index and 0 or 1,cost=cost or math.huge}
+            locality[card]={rank=(index or F.InCurrentZone(card,s)) and 0 or 1,cost=cost or math.huge}
         end
     end
     local order={now=1,soon=2,lower=3,later=4,unknown=5}
@@ -75,16 +84,16 @@ function F.List(s,query,all,category)
             local directB=Q.DungeonBrowser.Search(b.title.." "..b.zone,query)
             if directA~=directB then return directA end
         end
-        -- In recommendations every candidate is within -3/+1 author levels:
-        -- prefer staying in-zone before sending the player to another region.
+        -- All-level browsing also puts local farms first, including cards whose
+        -- author level is unknown. This does not claim that they are level-safe.
+        if locality[a].rank~=locality[b].rank then return locality[a].rank<locality[b].rank end
+        -- The explicit level filter still admits only -3/+1 author levels.
         if not all and not searching then
-            if locality[a].rank~=locality[b].rank then return locality[a].rank<locality[b].rank end
             local gapA,gapB=math.abs(s.level-a.level),math.abs(s.level-b.level)
             if gapA~=gapB then return gapA<gapB end
         end
         local x,y=order[F.Band(a,s)],order[F.Band(b,s)]
         if x~=y then return x<y end
-        if locality[a].rank~=locality[b].rank then return locality[a].rank<locality[b].rank end
         if a.level~=b.level and a.level and b.level then
             if F.Band(a,s)=="later" then return a.level<b.level end
             return a.level>b.level

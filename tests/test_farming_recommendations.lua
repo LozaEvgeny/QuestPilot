@@ -51,3 +51,41 @@ Test("farm nearest camp never compares coordinates across maps or mutates destin
         s.position.mapID=999;Eq(F.LocalDestination(card,s),nil)
     end)
 end)
+
+Test("all-level farming puts local unknown-level spots before distant matching-level farms",function()
+    fixture(function(cards,s)
+        s.level=60;cards[1].level=60
+        local list=F.List(s,"",true);local localUnknown,distant
+        for i,c in ipairs(list) do
+            if c.id==6 then localUnknown=i end
+            if c.id==1 then distant=i end
+        end
+        assert(localUnknown and distant and localUnknown<distant)
+        Eq(F.Band(cards[6],s),"unknown")
+        -- Choosing the level filter must not claim unknown requirements fit.
+        for _,c in ipairs(F.List(s,"",false)) do assert(c.id~=6) end
+    end)
+end)
+
+Test("reviewed zone-only farms are local without acquiring a route or translated-name dependency",function()
+    fixture(function(cards,s)
+        local c=cards[6];c.destinations={};c.zoneMapID=1413;c.zone="Unrelated localized name"
+        local before=Q.Util.JSON(c)
+        Eq(F.InCurrentZone(c,s),true);Eq(F.LocalDestination(c,s),nil);Eq(F.Task(c),nil)
+        Eq(F.LocalityText(c,s),Q.Locale.Translate("В твоей зоне; точка не подтверждена"))
+        Eq(Q.Util.JSON(c),before)
+        s.position.mapID=1421;Eq(F.InCurrentZone(c,s),false)
+        s.position.mapID=1413;c.zoneMapID="1413";Eq(F.InCurrentZone(c,s),false)
+        c.zoneMapID=1413;c.destinations={{point={mapID=1421,x=.5,y=.5}}}
+        Eq(F.InCurrentZone(c,s),false)
+        c.destinations={};s.position=nil;Eq(F.InCurrentZone(c,s),false)
+    end)
+end)
+
+Test("direct farming search keeps priority over a local body-only match",function()
+    fixture(function(cards,s)
+        cards[8].body="Test farm 1"
+        local found=F.List(s,"Test farm 1",true)
+        Eq(#found,2);Eq(found[1].id,1);Eq(found[2].id,8)
+    end)
+end)

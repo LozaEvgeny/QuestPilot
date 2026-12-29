@@ -1,5 +1,5 @@
 local _,Q=...
-local U,B=Q.Util,{offset=0,rows={},all=false,query=""}
+local U,B=Q.Util,{offset=0,rows={},all=true,query=""}
 Q.FarmingUI=B
 local function text(parent,font,x,y,w,h)
     local f=parent:CreateFontString(nil,"OVERLAY",font or "GameFontHighlight")
@@ -13,7 +13,7 @@ local function background(f)
     local t=f:CreateTexture(nil,"BACKGROUND");t:SetAllPoints();t:SetColorTexture(.025,.055,.07,1)
 end
 function B:Open(id)
-    if id then self.selected=id;self.all=true;self.query="";self.category=nil;self.offset=0
+    if id then self.selected=id;self.all=true;self.query="";self.category=nil;self.offset=0;self.recommendationContext=nil
         if self.search then self.search:SetText("") end
     end
     Q.MenuUI:Open("farming")
@@ -28,7 +28,11 @@ function B:Build(parent)
     self.version=text(f,"GameFontHighlightSmall",12,-34,820,22)
     self.search=CreateFrame("EditBox",nil,f,"InputBoxTemplate");self.search:SetPoint("TOPLEFT",18,-63);self.search:SetSize(246,26)
     self.search:SetAutoFocus(false);self.search:SetMaxLetters(100)
-    self.search:SetScript("OnTextChanged",function(b) self.query=b:GetText() or "";self.offset=0;self:Refresh() end)
+    self.search:SetScript("OnTextChanged",function(b)
+        local query=b:GetText() or ""
+        if self.query~=query then self.selected=nil end
+        self.query=query;self.offset=0;self:Refresh()
+    end)
     self.search:SetScript("OnEscapePressed",function(b) b:ClearFocus() end)
     self.filter=button(f,"",284,-61,182,function() self.all=not self.all;self.offset=0;self.selected=nil;self:Refresh() end)
     self.categoryButton=button(f,"",474,-61,201,function()
@@ -36,7 +40,7 @@ function B:Build(parent)
         local at=1;for i,v in ipairs(categories) do if v==self.category then at=i end end
         self.category=categories[at%#categories+1];self.selected=nil;self.offset=0;self:Refresh()
     end)
-    button(f,Q.Locale.Translate("Сбросить"),683,-61,147,function() self.all=true;self.category=nil;self.query="";self.offset=0;self.search:SetText("");self:Refresh() end)
+    self.reset=button(f,Q.Locale.Translate("Сбросить"),683,-61,147,function() self.all=true;self.category=nil;self.query="";self.selected=nil;self.offset=0;self.search:SetText("");self:Refresh() end)
     text(f,"GameFontHighlightSmall",12,-94,253,18):SetText(Q.Locale.Translate("Поиск: место, предмет, RU / EN"))
     for i=1,7 do
         local r=CreateFrame("Button",nil,f);r:SetPoint("TOPLEFT",12,-118-(i-1)*43);r:SetSize(253,41)
@@ -96,7 +100,7 @@ function B:Refresh()
     local s=Q.snapshot or {}
     local searching=type(self.query)=="string" and self.query:find("%S")~=nil
     local context=table.concat({tostring(s.level),tostring(s.faction),tostring(s.position and s.position.mapID)},":")
-    local recommendationsChanged=not self.all and not searching and self.recommendationContext~=context
+    local recommendationsChanged=not searching and self.recommendationContext~=nil and self.recommendationContext~=context
     if recommendationsChanged then
         self.selected=nil;self.offset=0
     end
@@ -127,8 +131,8 @@ function B:Refresh()
         if card then
             local band=Q.Farming.Band(card,s)
             local label=({now="По уровню",soon="Чуть сложнее",later="На будущее",lower="Проще",unknown="Уровень не указан"})[band]
-            local here=Q.Farming.LocalDestination(card,s)
-            local place=not U.Location(s.position) and "Зона неизвестна" or here and "Здесь" or #(card.destinations or {})==0 and "По карте" or "Другая зона"
+            local here=Q.Farming.InCurrentZone(card,s)
+            local place=not U.Location(s.position) and "Зона неизвестна" or here and (#(card.destinations or {})==0 and "Здесь, по карте" or "Здесь") or #(card.destinations or {})==0 and "По карте" or "Другая зона"
             r.title:SetText(U.Text(card.title));r.status:SetText((card.level and (card.level.."+ | ") or "")..Q.Locale.Translate(active==card and "Веду" or label).." | "..Q.Locale.Translate(place))
             r.bg:SetColorTexture(card==selected and .25 or .05,card==selected and .20 or .11,.10,1)
         end

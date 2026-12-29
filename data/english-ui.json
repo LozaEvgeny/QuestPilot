@@ -257,5 +257,7 @@
   "Проще": "Easier",
   "Здесь": "Here",
   "Зона неизвестна": "Zone unknown",
-  "По карте": "See map"
+  "По карте": "See map",
+  "В твоей зоне; точка не подтверждена": "In your zone; waypoint unconfirmed",
+  "Здесь, по карте": "Here, see map"
 }

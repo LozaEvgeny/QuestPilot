@@ -1,9 +1,9 @@
-# QuestPilot 0.10.43
+# QuestPilot 0.10.44
 
-QuestPilot no longer reassigns Blizzard's shared slash-command registry when registering `/qp` and `/questpilot`. Reassigning even the same table can taint the built-in chat parser and cause protected actions to be blocked with QuestPilot named in the error. This was investigated after a repeating script-confirmation warning while testing a chat addon.
+Farming catalog browsing now opens with all levels and lists current-zone locations before farms in other zones. Entries without an author-specified level keep their unknown-level warning; the optional level filter still requires a suitable documented level.
 
-The fix registers only QuestPilot's own command entry. It does not enable scripts, change chat permissions, or alter character settings.
+Reviewed zone metadata can identify a local farm even when its exact camp coordinates are unconfirmed. This does not create a waypoint. Changing zones or resetting filters refreshes the list; explicit card choices remain selected while moving within the same zone, and direct search matches retain priority.
 
-Use `/reload` outside combat to clear the previous session's taint and load the update. Validation includes a regression guard that fails on the previous global assignment, the existing Lua 5.1 suite, public locale checks, and party-sync checks. Real battleground delivery by other chat addons still requires a live check.
+Validation covers local unknown-level farms, missing and conflicting map data, explicit searches, zone changes, reset behavior and Russian/English UI. The purchased farming catalog, maps, translations and private character data remain excluded from this public build; it contains the shared engine fixes and synthetic regression tests.
 
-The purchased farming guide, maps, translations and private character data are not included in this public release.
+Use `/reload` outside combat to load the update.
